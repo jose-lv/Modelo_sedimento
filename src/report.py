@@ -85,6 +85,37 @@ def utm_a_latlon(este, norte, zona: int = 19):
     return lat, lon
 
 
+def _coords_latlon(d: pd.DataFrame) -> pd.DataFrame:
+    """
+    Convierte coordenadas UTM a lat/lon **por fila**, usando la zona de cada
+    muestra. En el Perú conviven las zonas 17S, 18S y 19S; usar una sola zona
+    modal desplazaría cientos de kilómetros los puntos de las otras zonas.
+    """
+    d = d.copy()
+    zonas = pd.to_numeric(d.get("TXZONA"), errors="coerce")
+    if not isinstance(zonas, pd.Series):
+        zonas = pd.Series(19, index=d.index, dtype=float)
+    zonas = zonas.fillna(19)
+    d["lat"] = np.nan
+    d["lon"] = np.nan
+    for z in sorted(zonas.unique()):
+        mascara = zonas.eq(z)
+        if not mascara.any():
+            continue
+        try:
+            lat, lon = utm_a_latlon(
+                d.loc[mascara, "COORD_ESTE"], d.loc[mascara, "COORD_NORTE"],
+                zona=int(z),
+            )
+        except Exception as exc:  # zona inválida o coordenada no numérica
+            LOG.warning("No se pudieron proyectar %d filas en zona %s: %s",
+                        int(mascara.sum()), z, exc)
+            continue
+        d.loc[mascara, "lat"] = np.asarray(lat, dtype=float)
+        d.loc[mascara, "lon"] = np.asarray(lon, dtype=float)
+    return d
+
+
 # --------------------------------------------------------------------------
 # Ranking de puntos críticos
 # --------------------------------------------------------------------------
@@ -384,12 +415,12 @@ def _predicciones_mapa(predicciones=None) -> pd.DataFrame:
     return out
 
 
-def geometria_celda_5km(codigo, zona: int = 19):
+def _partes_celda(codigo, zona: int | None = None) -> tuple[int, int, int] | None:
     """
-    Reconstruye el polígono de una celda ``GRID_5KM`` (p. ej. ``74_1633``).
+    Devuelve ``(zona, este5, norte5)`` desde un código de celda.
 
-    El código identifica la esquina suroeste en unidades de 5 km; se usan las
-    cuatro esquinas UTM y se reproyectan, no un rectángulo lat/lon.
+    Acepta el formato histórico ``74_1633`` (sin zona) y el formato
+    zoneado ``18_74_1633`` que usa el alcance Perú.
     """
     if codigo is None:
         return None
@@ -399,17 +430,41 @@ def geometria_celda_5km(codigo, zona: int = 19):
     except (TypeError, ValueError):
         pass
     texto = str(codigo).strip()
-    if "_" not in texto:
-        return None
+    partes = texto.split("_")
     try:
-        este5, norte5 = texto.split("_", 1)
-        e0 = int(float(este5)) * 5000
-        n0 = int(float(norte5)) * 5000
+        if len(partes) >= 3:
+            z = int(float(partes[0]))
+            e5 = int(float(partes[1]))
+            n5 = int(float(partes[2]))
+        elif len(partes) == 2:
+            z = int(zona) if zona is not None else 19
+            e5 = int(float(partes[0]))
+            n5 = int(float(partes[1]))
+        else:
+            return None
     except (TypeError, ValueError):
         return None
+    return z, e5, n5
+
+
+def geometria_celda_5km(codigo, zona: int | None = None):
+    """
+    Reconstruye el polígono de una celda ``GRID_5KM``.
+
+    El código identifica la esquina suroeste en unidades de 5 km; se usan las
+    cuatro esquinas UTM y se reproyectan, no un rectángulo lat/lon. Si el
+    código incluye la zona (``18_74_1633``), se usa esa zona; si no, se usa
+    ``zona`` (19 por defecto para compatibilidad con Moquegua).
+    """
+    partes = _partes_celda(codigo, zona)
+    if partes is None:
+        return None
+    z, e5, n5 = partes
+    e0 = e5 * 5000
+    n0 = n5 * 5000
     esquinas = [(e0, n0), (e0 + 5000, n0), (e0 + 5000, n0 + 5000), (e0, n0 + 5000)]
     lats, lons = utm_a_latlon(
-        [c[0] for c in esquinas], [c[1] for c in esquinas], zona=zona
+        [c[0] for c in esquinas], [c[1] for c in esquinas], zona=z
     )
     return [[float(la), float(lo)] for la, lo in zip(lats, lons)]
 
@@ -551,7 +606,7 @@ def _popup_celda(r: pd.Series) -> str:
     )
 
 
-def _capa_celdas(zonas: pd.DataFrame, nombre: str, zona: int):
+def _capa_celdas(zonas: pd.DataFrame, nombre: str, zona: int | None = None):
     import folium
 
     fg = folium.FeatureGroup(name=nombre)
@@ -668,7 +723,8 @@ def _envolver_leyenda(modo: str, contenido: str, visible: bool = False) -> str:
     )
 
 
-def _panel_controles() -> str:
+def _panel_controles(nombre_alcance: str = "Moquegua",
+                     volver_href: str | None = None) -> str:
     def opcion(valor: str) -> str:
         return f"<option value='{valor}'>{html.escape(MODOS_COLOR[valor])}</option>"
 
@@ -682,12 +738,20 @@ def _panel_controles() -> str:
         + opcion("clase_predicha_mapa")
         + "</optgroup>"
     )
+    enlace = ""
+    if volver_href:
+        enlace = (
+            "<a href='" + html.escape(volver_href) + "' "
+            "style='display:block;margin-bottom:7px;font-size:11px;color:#0b6e99;"
+            "text-decoration:none;'>← Cambiar alcance (Moquegua / Perú)</a>"
+        )
     return (
         "<div id='panel-mapa' style='position:fixed;top:10px;right:12px;z-index:9999;"
         "background:rgba(255,255,255,.97);padding:10px 12px;border:1px solid #bbb;"
         "border-radius:5px;font-size:12px;width:250px;box-shadow:0 1px 5px rgba(0,0,0,.25);'>"
-        "<div style='font-weight:700;font-size:13px;margin-bottom:6px;'>"
-        "Focos críticos · Moquegua</div>"
+        + enlace
+        + "<div style='font-weight:700;font-size:13px;margin-bottom:6px;'>"
+        f"Focos críticos · {html.escape(nombre_alcance)}</div>"
         "<label for='modo-color' style='display:block;font-weight:600;'>"
         "Color de los puntos</label>"
         "<select id='modo-color' style='width:100%;margin:2px 0 7px 0;padding:3px;'>"
@@ -708,52 +772,208 @@ def _panel_controles() -> str:
     )
 
 
-def _script_controles(mapa, capas: dict, capas_celdas: dict, fg_anom) -> str:
+def _datos_mapa(d: pd.DataFrame) -> list[dict]:
+    """Registros compactos para que el mapa se pinte y coloree desde JS."""
+
+    def num(valor, dec: int | None = None):
+        try:
+            if pd.isna(valor):
+                return None
+            x = float(valor)
+            if not np.isfinite(x):
+                return None
+            return round(x, dec) if dec is not None else x
+        except (TypeError, ValueError):
+            return None
+
+    def texto(valor) -> str:
+        if valor is None:
+            return ""
+        try:
+            if pd.isna(valor):
+                return ""
+        except (TypeError, ValueError):
+            pass
+        return str(valor)
+
+    datos = []
+    for _, r in d.iterrows():
+        datos.append({
+            "la": num(r.get("lat"), 6),
+            "lo": num(r.get("lon"), 6),
+            "n": texto(r.get("nivel_riesgo")) or "Sin dato",
+            "pli": num(r.get("PLI"), 3),
+            "ri": num(r.get("RI"), 1),
+            "km": num(r.get("cluster_kmeans")),
+            "gm": num(r.get("cluster_gmm")),
+            "an": 1 if _es_verdadero(r.get("es_anomalia")) else 0,
+            "pp": num(r.get("PLI_predicho_mapa"), 3),
+            "fp": texto(r.get("fuente_pli")) or "sin predicción",
+            "pr": num(r.get("prob_riesgo_alto_mapa"), 4),
+            "fr": texto(r.get("fuente_prob")) or "sin predicción",
+            "cl": num(r.get("clase_predicha_mapa")),
+            "pu": texto(r.get("PUNTO_NORMALIZADO")) or "s/d",
+            "di": texto(r.get("DISTRITO")) or "s/d",
+            "fe": texto(r.get("fecha"))[:10],
+            "id": texto(r.get("id_muestra")),
+            "mn": texto(r.get("metal_dominante_normativo")) or "s/d",
+            "mc": texto(r.get("metal_dominante")) or "s/d",
+            "ni": num(r.get("n_metales_sobre_isqg")),
+            "np": num(r.get("n_metales_sobre_pel")),
+        })
+    return datos
+
+
+def _script_controles(mapa, capa_muestras, capas_celdas: dict,
+                      fg_anom, datos: list[dict],
+                      etiquetas_km: dict[int, str]) -> str:
     def objeto_capas(dic: dict) -> str:
         return "{" + ",".join(
             f"{json.dumps(k)}: {v.get_name()}" for k, v in dic.items()
         ) + "}"
 
-    capas_js = objeto_capas(capas)
     celdas_js = objeto_capas(capas_celdas)
     leyendas_js = "{" + ",".join(
-        f"{json.dumps(k)}: {json.dumps('leyenda-' + k)}" for k in capas
+        f"{json.dumps(k)}: {json.dumps('leyenda-' + k)}" for k in MODOS_COLOR
     ) + "}"
-    return f"""
-<script>
-window.addEventListener('load', function () {{
-  var MAPA = {mapa.get_name()};
-  var CAPAS = {capas_js};
-  var CELDAS = {celdas_js};
-  var ANOMALIAS = {fg_anom.get_name()};
-  var LEYENDAS = {leyendas_js};
-  function alternarModo(modo) {{
-    Object.keys(CAPAS).forEach(function (k) {{
-      if (k === modo) {{ MAPA.addLayer(CAPAS[k]); }} else {{ MAPA.removeLayer(CAPAS[k]); }}
-      var el = document.getElementById(LEYENDAS[k]);
-      if (el) {{ el.style.display = (k === modo) ? 'block' : 'none'; }}
-    }});
-  }}
-  function alternarCeldas(valor) {{
-    Object.keys(CELDAS).forEach(function (k) {{
-      if (k === valor) {{ MAPA.addLayer(CELDAS[k]); }} else {{ MAPA.removeLayer(CELDAS[k]); }}
-    }});
-  }}
-  function alternarAnomalias(ver) {{
-    if (ver) {{ MAPA.addLayer(ANOMALIAS); }} else {{ MAPA.removeLayer(ANOMALIAS); }}
-  }}
-  var selModo = document.getElementById('modo-color');
-  var selCeldas = document.getElementById('celdas');
-  var chkAnom = document.getElementById('ver-anomalias');
-  if (selModo) {{ selModo.addEventListener('change', function (e) {{ alternarModo(e.target.value); }}); }}
-  if (selCeldas) {{ selCeldas.addEventListener('change', function (e) {{ alternarCeldas(e.target.value); }}); }}
-  if (chkAnom) {{ chkAnom.addEventListener('change', function (e) {{ alternarAnomalias(e.target.checked); }}); }}
-  if (selModo) {{ alternarModo(selModo.value); }}
-  if (selCeldas) {{ alternarCeldas(selCeldas.value); }}
-  if (chkAnom) {{ alternarAnomalias(chkAnom.checked); }}
-}});
-</script>
+    datos_json = json.dumps(
+        datos, ensure_ascii=False, separators=(",", ":")
+    ).replace("</", "<\\/")
+    etiquetas_json = json.dumps(
+        {str(k): v for k, v in etiquetas_km.items()}, ensure_ascii=False
+    )
+    cabecera = (
+        f"var MAPA = {mapa.get_name()};\n"
+        f"var CAPA = {capa_muestras.get_name()};\n"
+        f"var CELDAS = {celdas_js};\n"
+        f"var ANOMALIAS = {fg_anom.get_name()};\n"
+        f"var LEYENDAS = {leyendas_js};\n"
+        f"var DATOS = {datos_json};\n"
+        f"var ETIQUETAS_CLUSTER = {etiquetas_json};\n"
+        f"var PALETA = {json.dumps(PALETA_CLUSTER)};\n"
+        f"var COLORES_NIVEL = {json.dumps(COLORES_NIVEL)};\n"
+        f"var BINS_PLI = {json.dumps(BINS_PLI[:-1])};\n"
+        f"var COLORES_PLI = {json.dumps(COLORES_PLI)};\n"
+        f"var BINS_PROB = {json.dumps(BINS_PROB[:-1])};\n"
+        f"var COLORES_PROB = {json.dumps(COLORES_PROB)};\n"
+        f"var COLORES_CLASE = {json.dumps({str(int(k)): v for k, v in COLORES_CLASE.items()})};\n"
+    )
+    cuerpo = r"""
+var MARCADORES = [];
+
+function esc(v) {
+  if (v === null || v === undefined || v === '') { return 's/d'; }
+  return String(v).replace(/[&<>"']/g, function (c) {
+    return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+  });
+}
+function fmt(v, dec) {
+  if (v === null || v === undefined || isNaN(v)) { return 's/d'; }
+  return Number(v).toFixed(dec === undefined ? 2 : dec);
+}
+function etiquetaCluster(v) {
+  if (v === null || v === undefined) { return 's/d'; }
+  var k = String(Math.trunc(v));
+  return ETIQUETAS_CLUSTER[k] || ('C' + k);
+}
+function popupMuestra(d) {
+  var pliP = (d.pp === null) ? 's/d' :
+    fmt(d.pp, 2) + " <span style='color:#666;font-size:10px;'>(" + esc(d.fp) + ")</span>";
+  var prob = (d.pr === null) ? 's/d' :
+    fmt(d.pr, 3) + " <span style='color:#666;font-size:10px;'>(" + esc(d.fr) + ")</span>";
+  var clase = (d.cl === null) ? 's/d' :
+    (Number(d.cl) === 1 ? 'Excede ≥1 PEL' : 'No excede ≥1 PEL');
+  return "<div style='font-size:12px;line-height:1.45;'>" +
+    "<b>" + esc(d.pu) + "</b><br>" +
+    esc(d.di) + " · " + esc(d.fe) + "<br>" +
+    "Nivel de riesgo: <b>" + esc(d.n) + "</b><br>" +
+    "Metales &gt; PEL: " + fmt(d.np, 0) + " / 8 · " +
+    "&gt; ISQG: " + fmt(d.ni, 0) + " / 8<br>" +
+    "PLI: <b>" + fmt(d.pli) + "</b> · RI: " + fmt(d.ri, 0) + "<br>" +
+    "Metal dominante (norma): " + esc(d.mn) + "<br>" +
+    "Metal más enriquecido (CF): " + esc(d.mc) + "<br>" +
+    "Cluster K-Means: " + esc(etiquetaCluster(d.km)) + "<br>" +
+    "Cluster GMM: " + esc(etiquetaCluster(d.gm)) + "<br>" +
+    "Anomalía (Isolation Forest): <b>" + (d.an ? 'Sí' : 'No') + "</b>" +
+    "<hr style='margin:5px 0;border:none;border-top:1px solid #ddd;'>" +
+    "PLI predicho: <b>" + pliP + "</b><br>" +
+    "Prob. exceder PEL: <b>" + prob + "</b><br>" +
+    "Clase predicha: <b>" + clase + "</b><br>" +
+    "<span style='color:#666;font-size:10px;'>OOF = predicción fuera de fold. " +
+    "La clase predicha no es un nivel normativo.</span>" +
+    "<br><span style='color:#888;font-size:9px;'>" + esc(d.id) + "</span>" +
+    "</div>";
+}
+function colorBins(v, bins, cols) {
+  if (v === null || v === undefined || isNaN(v)) { return '#bdbdbd'; }
+  var idx = 0;
+  for (var i = 1; i < bins.length; i++) {
+    if (Number(v) >= bins[i]) { idx = i; }
+  }
+  return cols[Math.min(idx, cols.length - 1)];
+}
+function colorModo(d, modo) {
+  if (modo === 'nivel_riesgo') { return COLORES_NIVEL[d.n] || '#777777'; }
+  if (modo === 'PLI') { return colorBins(d.pli, BINS_PLI, COLORES_PLI); }
+  if (modo === 'PLI_predicho_mapa') { return colorBins(d.pp, BINS_PLI, COLORES_PLI); }
+  if (modo === 'prob_riesgo_alto_mapa') { return colorBins(d.pr, BINS_PROB, COLORES_PROB); }
+  if (modo === 'clase_predicha_mapa') {
+    if (d.cl === null) { return '#bdbdbd'; }
+    return COLORES_CLASE[String(Number(d.cl))] || '#777777';
+  }
+  if (modo === 'cluster_kmeans') {
+    if (d.km === null) { return '#bdbdbd'; }
+    return PALETA[Math.trunc(d.km) % PALETA.length];
+  }
+  if (modo === 'cluster_gmm') {
+    if (d.gm === null) { return '#bdbdbd'; }
+    return PALETA[Math.trunc(d.gm) % PALETA.length];
+  }
+  return '#777777';
+}
+function alternarModo(modo) {
+  MARCADORES.forEach(function (m, i) {
+    m.setStyle({fillColor: colorModo(DATOS[i], modo)});
+  });
+  Object.keys(LEYENDAS).forEach(function (k) {
+    var el = document.getElementById(LEYENDAS[k]);
+    if (el) { el.style.display = (k === modo) ? 'block' : 'none'; }
+  });
+}
+function alternarCeldas(valor) {
+  Object.keys(CELDAS).forEach(function (k) {
+    if (k === valor) { MAPA.addLayer(CELDAS[k]); } else { MAPA.removeLayer(CELDAS[k]); }
+  });
+}
+function alternarAnomalias(ver) {
+  if (ver) { MAPA.addLayer(ANOMALIAS); } else { MAPA.removeLayer(ANOMALIAS); }
+}
+
+DATOS.forEach(function (d) {
+  if (d.la === null || d.lo === null) { return; }
+  var m = L.circleMarker([d.la, d.lo], {
+    radius: 5.5, color: '#333333', weight: 0.6, fill: true,
+    fillColor: '#777777', fillOpacity: 0.88
+  });
+  m.bindPopup(popupMuestra(d), {maxWidth: 330});
+  CAPA.addLayer(m);
+  MARCADORES.push(m);
+});
+
+var selModo = document.getElementById('modo-color');
+var selCeldas = document.getElementById('celdas');
+var chkAnom = document.getElementById('ver-anomalias');
+if (selModo) { selModo.addEventListener('change', function (e) { alternarModo(e.target.value); }); }
+if (selCeldas) { selCeldas.addEventListener('change', function (e) { alternarCeldas(e.target.value); }); }
+if (chkAnom) { chkAnom.addEventListener('change', function (e) { alternarAnomalias(e.target.checked); }); }
+if (selModo) { alternarModo(selModo.value); }
+if (selCeldas) { alternarCeldas(selCeldas.value); }
+if (chkAnom) { alternarAnomalias(chkAnom.checked); }
 """
+    return (
+        "<script>\nwindow.addEventListener('load', function () {\n"
+        + cabecera + cuerpo + "\n});\n</script>\n"
+    )
 
 
 # --------------------------------------------------------------------------
@@ -790,24 +1010,26 @@ def mapa_base(centro, zoom_start: int = 10):
 
 
 def mapa_folium(riesgo: pd.DataFrame, patrones: pd.DataFrame | None = None,
-                predicciones=None, ruta=None) -> str | None:
+                predicciones=None, ruta=None,
+                nombre_alcance: str | None = None,
+                volver_href: str | None = None) -> str | None:
     """
     Mapa HTML interactivo de focos críticos.
 
-    Capas: riesgo observado, PLI observado, clusters K-Means/GMM, PLI y
-    probabilidad predichos (OOF cuando existen), clase predicha, anomalías y
-    celdas de 5 × 5 km. El panel superior derecho permite alternar las capas.
+    Un único conjunto de marcadores se recolorea desde JavaScript según el modo
+    elegido (riesgo observado, PLI, clusters, PLI/probabilidad/clase predichos).
+    Así el archivo no duplica siete veces los popups y sigue siendo ligero para
+    el Perú completo. Se añaden capas de celdas de 5 × 5 km y de anomalías.
     """
     import folium
 
     d = riesgo.dropna(subset=["COORD_ESTE", "COORD_NORTE"]).copy()
     if d.empty:
         return None
-    zona = 19
-    if "TXZONA" in d.columns and d["TXZONA"].notna().any():
-        zona = int(d["TXZONA"].mode().iloc[0])
-    lat, lon = utm_a_latlon(d["COORD_ESTE"], d["COORD_NORTE"], zona=zona)
-    d["lat"], d["lon"] = lat, lon
+    d = _coords_latlon(d)
+    d = d.dropna(subset=["lat", "lon"]).copy()
+    if d.empty:
+        return None
 
     d = _unir_por_id(
         d, patrones, ["cluster_kmeans", "cluster_gmm", "es_anomalia", "anomalia_score"]
@@ -844,24 +1066,15 @@ def mapa_folium(riesgo: pd.DataFrame, patrones: pd.DataFrame | None = None,
     capas_celdas = {}
     if not zonas.empty:
         capas_celdas["top"] = _capa_celdas(
-            zonas.head(15), "Celdas 5×5 km (top 15)", zona
+            zonas.head(15), "Celdas 5×5 km (top 15)"
         )
-        capas_celdas["todas"] = _capa_celdas(zonas, "Celdas 5×5 km (todas)", zona)
+        capas_celdas["todas"] = _capa_celdas(zonas, "Celdas 5×5 km (todas)")
         for capa in capas_celdas.values():
             capa.add_to(mapa)
 
-    capas = {}
-    for modo, etiqueta in MODOS_COLOR.items():
-        fg = folium.FeatureGroup(name=etiqueta)
-        for _, r in d.iterrows():
-            color = _color_modo(r, modo)
-            folium.CircleMarker(
-                location=[r["lat"], r["lon"]], radius=5.5, color="#333333",
-                weight=0.6, fill=True, fill_color=color, fill_opacity=0.88,
-                popup=folium.Popup(_popup_muestra(r, etiquetas_km), max_width=330),
-            ).add_to(fg)
-        fg.add_to(mapa)
-        capas[modo] = fg
+    # Un solo grupo de marcadores; el color y el popup se resuelven en JS.
+    capa_muestras = folium.FeatureGroup(name="Muestras")
+    capa_muestras.add_to(mapa)
 
     fg_anom = folium.FeatureGroup(name="Anomalías (Isolation Forest)")
     for _, r in d[d["es_anomalia"].map(_es_verdadero)].iterrows():
@@ -901,15 +1114,131 @@ def mapa_folium(riesgo: pd.DataFrame, patrones: pd.DataFrame | None = None,
         for modo, contenido in leyendas.items()
     )
     mapa.get_root().html.add_child(folium.Element(html_leyendas))
-    mapa.get_root().html.add_child(folium.Element(_panel_controles()))
     mapa.get_root().html.add_child(
-        folium.Element(_script_controles(mapa, capas, capas_celdas, fg_anom))
+        folium.Element(_panel_controles(
+            nombre_alcance or cfg.ALCANCE_SPEC["nombre"], volver_href
+        ))
+    )
+    mapa.get_root().html.add_child(
+        folium.Element(_script_controles(
+            mapa, capa_muestras, capas_celdas, fg_anom,
+            _datos_mapa(d), etiquetas_km,
+        ))
     )
 
-    ruta = Path(ruta) if ruta else (cfg.REPORTS / "mapa_focos.html")
+    if ruta is None:
+        if cfg.ALCANCE == "peru":
+            ruta = cfg.REPORTS / "mapa_focos.html"
+        else:
+            ruta = cfg.REPORTS / "mapa_focos_moquegua.html"
+    ruta = Path(ruta)
+    ruta.parent.mkdir(parents=True, exist_ok=True)
     mapa.save(str(ruta))
-    LOG.info("Mapa interactivo → %s", ruta)
+    LOG.info("Mapa interactivo → %s (%.2f MB)", ruta, ruta.stat().st_size / 1024 / 1024)
     return str(ruta)
+
+
+def mapa_combinado(rutas: dict | None = None, salida=None) -> str:
+    """
+    Envoltorio HTML con un botón para alternar entre Moquegua y todo el Perú.
+
+    Cada alcance conserva su mapa individual (con todos sus controles) y este
+    archivo solo los muestra en un iframe. Se usan rutas relativas para que
+    funcione al abrir el archivo con ``file://``.
+    """
+    rutas = rutas or {
+        "moquegua": cfg.ROOT / "reports" / "mapa_focos_moquegua.html",
+        "peru": cfg.ROOT / "reports" / "peru" / "mapa_focos.html",
+    }
+    salida = Path(salida) if salida else (cfg.ROOT / "reports" / "mapa_focos.html")
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    base = salida.parent
+
+    def relativa(ruta) -> str:
+        try:
+            return Path(ruta).resolve().relative_to(base.resolve()).as_posix()
+        except ValueError:
+            return Path(ruta).resolve().as_uri()
+
+    opciones = {
+        "moquegua": {
+            "titulo": "Moquegua",
+            "detalle": "MVP original · 394 muestras · 7 distritos",
+            "src": relativa(rutas.get("moquegua", "")),
+        },
+        "peru": {
+            "titulo": "Perú completo",
+            "detalle": "23 regiones · 6 385 muestras de sedimento",
+            "src": relativa(rutas.get("peru", "")),
+        },
+    }
+    datos_js = json.dumps(opciones, ensure_ascii=False)
+    html_doc = """<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focos críticos de sedimentos · Moquegua y Perú</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+  #barra {
+    height: 54px; display: flex; align-items: center; gap: 14px;
+    padding: 0 16px; background: #10202c; color: #e9f2f7;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25); position: relative; z-index: 10;
+  }
+  #barra h1 { font-size: 15px; margin: 0 12px 0 0; font-weight: 700; white-space: nowrap; }
+  .boton {
+    border: 1px solid #4b6475; background: #1b3446; color: #e9f2f7;
+    padding: 7px 14px; border-radius: 5px; cursor: pointer; font-size: 13px;
+    display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15;
+  }
+  .boton small { color: #a9bcc9; font-size: 10.5px; }
+  .boton.activo { background: #0b6e99; border-color: #4fb3d9; }
+  .boton.activo small { color: #d7eef8; }
+  #abrir { margin-left: auto; color: #9ed7ef; font-size: 12px; text-decoration: none; }
+  #abrir:hover { text-decoration: underline; }
+  #marco { position: absolute; inset: 54px 0 0 0; width: 100%; height: calc(100% - 54px); border: 0; background: #f4f6f8; }
+  #aviso { position: absolute; inset: 54px 0 0 0; display: none; place-items: center; color: #5b6b7c; font-size: 15px; text-align: center; padding: 24px; }
+</style>
+</head>
+<body>
+<div id="barra">
+  <h1>Focos críticos de sedimentos</h1>
+  <button class="boton activo" data-alcance="moquegua">Moquegua <small>MVP original</small></button>
+  <button class="boton" data-alcance="peru">Perú completo <small>23 regiones</small></button>
+  <a id="abrir" href="#" target="_blank" rel="noopener">Abrir mapa en pestaña nueva ↗</a>
+</div>
+<iframe id="marco" title="Mapa de focos críticos"></iframe>
+<div id="aviso"></div>
+<script>
+var ALCANCES = __DATOS__;
+var marco = document.getElementById('marco');
+var aviso = document.getElementById('aviso');
+var abrir = document.getElementById('abrir');
+function mostrar(clave) {
+  var cfg = ALCANCES[clave];
+  if (!cfg) { return; }
+  document.querySelectorAll('.boton').forEach(function (b) {
+    b.classList.toggle('activo', b.dataset.alcance === clave);
+  });
+  abrir.href = cfg.src;
+  marco.style.display = 'block';
+  aviso.style.display = 'none';
+  marco.src = cfg.src;
+  document.title = 'Focos críticos · ' + cfg.titulo;
+}
+document.querySelectorAll('.boton').forEach(function (b) {
+  b.addEventListener('click', function () { mostrar(b.dataset.alcance); });
+});
+mostrar('moquegua');
+</script>
+</body>
+</html>
+""".replace("__DATOS__", datos_js)
+    salida.write_text(html_doc, encoding="utf-8")
+    LOG.info("Mapa combinado → %s", salida)
+    return str(salida)
 
 
 # --------------------------------------------------------------------------
@@ -985,8 +1314,9 @@ def checklist(estado: dict) -> pd.DataFrame:
 def escribir_resumen(contexto: dict) -> str:
     r = contexto["resumen_eda"]
     modelos = contexto.get("modelos", {})
+    nombre = cfg.ALCANCE_SPEC["nombre"]
     lineas = [
-        "# MVP – Modelo de ML para contaminación de sedimentos en Moquegua",
+        f"# MVP – Modelo de ML para contaminación de sedimentos en {nombre}",
         "",
         "Resumen generado automáticamente por `run_pipeline.py`. "
         "Todas las cifras provienen de `reports/tables/`.",
@@ -998,7 +1328,15 @@ def escribir_resumen(contexto: dict) -> str:
         f"- **Periodo**: {r['anio_min']}–{r['anio_max']}",
         f"- **Parámetros con cobertura ≥ {int(100*cfg.COBERTURA_MIN_MODELO)} %**: {r['n_parametros_modelo']}",
         f"- **Parámetros con cobertura ≥ {int(100*cfg.COBERTURA_MIN_ANALISIS)} %**: {r['n_parametros_analisis']}",
-        f"- **Distritos**: {', '.join(map(str, r['distritos']))}",
+    ]
+    if cfg.ALCANCE == "peru":
+        lineas.append(
+            f"- **Regiones**: {r.get('n_departamentos', 's/d')} · "
+            f"**Distritos**: {r.get('n_distritos', 's/d')}"
+        )
+    else:
+        lineas.append(f"- **Distritos**: {', '.join(map(str, r['distritos']))}")
+    lineas += [
         "",
         "## 2. Riesgo",
         "",
@@ -1063,18 +1401,33 @@ def escribir_resumen(contexto: dict) -> str:
         "",
         "## 7. Notas metodológicas",
         "",
-        "- **Tamaño muestral**: el plan de tesis estima ~270 muestras y 29 metales; "
-        f"el CSV vigente de OEFA entrega {r['n_muestras']} muestras útiles y "
-        f"{r['n_parametros_analisis']} parámetros con cobertura suficiente. "
-        "La diferencia se documenta en el README y no altera el objetivo del plan.",
+        (
+            "- **Tamaño muestral**: el alcance Perú reúne todas las muestras de "
+            f"sedimento del OEFA ({r['n_muestras']} útiles, {r['n_parametros_analisis']} "
+            "parámetros con cobertura suficiente). Moquegua es un subconjunto de "
+            "este mismo universo y se reporta por separado."
+            if cfg.ALCANCE == "peru" else
+            "- **Tamaño muestral**: el plan de tesis estima ~270 muestras y 29 metales; "
+            f"el CSV vigente de OEFA entrega {r['n_muestras']} muestras útiles y "
+            f"{r['n_parametros_analisis']} parámetros con cobertura suficiente. "
+            "La diferencia se documenta en el README y no altera el objetivo del plan."
+        ),
         "- **Anti-fuga**: los 8 metales que componen el PLI/Igeo/RI "
         "(As, Cd, Cr, Cu, Hg, Ni, Pb, Zn) están prohibidos como entradas; "
         "el modelo usa litogénicos no normados, fisicoquímicos, granulometría, "
         "hidrocarburos, ubicación y tiempo.",
         "- **Validación**: GroupKFold repetido (5 semillas) por punto normalizado, "
         "más hold-out temporal (entrena ≤2023, prueba 2024-2026) e IC bootstrap 95 %.",
-        "- **Fondo geoquímico**: P25 local como escenario principal, con "
-        "sensibilidad a P10/P25/P50 y a la corteza de Turekian & Wedepohl.",
+        (
+            "- **Fondo geoquímico**: P25 nacional (todas las muestras del Perú) "
+            "como escenario principal, con sensibilidad a P10/P25/P50 y a la "
+            "corteza de Turekian & Wedepohl. El fondo es distinto del usado en "
+            "Moquegua, por lo que los PLI de ambos alcances no deben compararse "
+            "valor a valor, sino por su distribución y su nivel normativo."
+            if cfg.ALCANCE == "peru" else
+            "- **Fondo geoquímico**: P25 local como escenario principal, con "
+            "sensibilidad a P10/P25/P50 y a la corteza de Turekian & Wedepohl."
+        ),
         "- **Guías**: CCME ISQG/PEL para 8 metales; Ni se complementa con "
         "NOAA ERL/ERM porque CCME no publica valor para ese metal.",
         "",

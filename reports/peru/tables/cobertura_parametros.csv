@@ -1,0 +1,109 @@
+﻿parametro,familia,n_no_nulos,cobertura,min,mediana,max,retenido_analisis,retenido_modelo,pct_censurado
+ANIO,meta,6385,1.0,2011.0,2021.0,2026.0,True,True,
+n_censurados,meta,6385,1.0,0.0,6.0,43.0,True,True,
+COORD_ESTE,meta,6385,1.0,168197.0,403673.0,830771.0,True,True,
+COORD_NORTE,meta,6385,1.0,8002257.0,8815516.0,9788860.0,True,True,
+TXZONA,meta,6385,1.0,17.0,18.0,19.0,True,True,
+MES_NUM,meta,6373,0.9981,1.0,7.0,12.0,True,True,
+Cromo,metal,5795,0.9076,0.004,10.3,9323.0,True,True,5.42
+Arsénico,metaloide,5786,0.9062,0.005,16.6,59662.0,True,True,14.24
+Cobre,metal,5781,0.9054,0.005,38.5,122054.0,True,True,1.52
+Plomo,metal,5779,0.9051,0.001,20.08,39310.0,True,True,7.41
+Cadmio,metal,5777,0.9048,0.00035,0.5,28244.0,True,True,22.57
+Zinc,metal,5759,0.902,0.07,75.6,366170.0,True,True,1.39
+Manganeso,metal,5746,0.8999,0.0015,331.0,259992.0,True,True,1.83
+Bario,metal,5734,0.898,0.0005,93.85499999999999,17439.0,True,True,0.92
+Aluminio,mayor,5732,0.8977,0.00085,9164.0,406888.0,True,True,0.45
+Hierro,mayor,5730,0.8974,2.21,21344.0,21906222.0,True,True,0.31
+Níquel,metal,5720,0.8958,0.001,7.235,1051.0,True,True,11.91
+Cobalto,metal,5720,0.8958,0.0015,6.1535,14289.0,True,True,11.4
+Estroncio,metal,5718,0.8955,0.002,40.394999999999996,36117.0,True,True,2.01
+Magnesio,mayor,5711,0.8944,0.015,2456.0,124958.0,True,True,1.45
+ratio_Mn_Fe,meta,5709,0.8941,3.541076487252125e-07,0.016994400312540694,408.45685981716866,True,True,
+Potasio,mayor,5707,0.8938,0.15,938.0,95072.0,True,True,1.49
+ratio_Fe_Al,meta,5706,0.8937,0.00023390959266523742,2.0615598779557587,20283529.411764707,True,True,
+Fósforo,mayor,5705,0.8935,0.3,572.0,53085.0,True,True,1.42
+Calcio,mayor,5703,0.8932,0.0568,3980.0,1333381.0,True,True,0.89
+Vanadio,metal,5699,0.8926,0.015,34.24,2985.0,True,True,1.97
+Berilio,metal,5698,0.8924,5e-05,0.48085,7133.0,True,True,32.49
+Antimonio,metal,5698,0.8924,8.5e-05,0.3358,10260.0,True,True,44.33
+Sodio,mayor,5694,0.8918,0.132,162.0,41485.0,True,True,9.54
+Molibdeno,metal,5692,0.8915,0.0001,1.14,4683.0,True,True,25.33
+Plata,metal,5691,0.8913,1.5e-06,0.125,3939.0,True,True,66.37
+Estaño,metal,5688,0.8908,0.0003,0.7235,6996.0,True,True,43.23
+Litio,metal,5686,0.8905,0.005,6.25,67849.0,True,True,19.94
+ratio_Ca_Mg,meta,5681,0.8897,5.4274758252750914e-05,1.723384030418251,82200.0,True,True,
+Selenio,metaloide,5676,0.889,0.0001,1.91,7420.0,True,True,34.27
+Boro,metaloide,5674,0.8886,0.00035,3.64,70178.0,True,True,45.1
+Titanio,mayor,5664,0.8871,0.0004,127.15,11298.0,True,True,0.37
+Talio,metal,5657,0.886,0.0001,0.432,11946.0,True,True,44.97
+Mercurio,metal,5639,0.8832,0.0005,0.055,538.0,True,True,45.81
+tph_total,meta,2442,0.3825,0.015,35.8,286770.0,True,False,
+Bismuto,metal,2422,0.3793,0.0004,3.75,27140.0,True,False,59.17
+suma_pah16,meta,1534,0.2403,0.019500000000000003,0.038500000000000006,558.5,True,False,
+Antraceno,pah,1531,0.2398,0.0025,0.0025,5.55,True,False,91.12
+"Dibenzo(a,h)antraceno",pah,1531,0.2398,0.00015,0.002,20.0,True,False,93.6
+Fenantreno,pah,1530,0.2396,0.0025,0.0025,46.0,True,False,81.11
+Acenafteno,pah,1529,0.2395,0.0025,0.0025,4.91,True,False,90.78
+Fluoreno,pah,1528,0.2393,0.0025,0.0025,21.0,True,False,85.47
+Criseno,pah,1527,0.2392,0.0015,0.0025,229.0,True,False,78.91
+Benzo(a)antraceno,pah,1527,0.2392,0.0015,0.0025,33.3,True,False,91.55
+Fluoranteno,pah,1525,0.2388,0.0025,0.0025,7.58,True,False,88.72
+Benzo(a)pireno,pah,1525,0.2388,0.0015,0.0025,54.0,True,False,92.39
+Pireno,pah,1524,0.2387,0.001,0.0025,315.0,True,False,83.14
+Acenaftileno,pah,1523,0.2385,0.0,0.0025,5.0,True,False,92.97
+Naftaleno,pah,1521,0.2382,0.00015,0.0015,52.0,True,False,90.14
+Benzo(k)fluoranteno,pah,1503,0.2354,0.0025,0.0025,2.93,True,False,97.34
+Benzo(b)fluoranteno,pah,1502,0.2352,0.0025,0.0025,100.0,True,False,88.42
+Benzo(Ghi)perileno,pah,1500,0.2349,0.0025,0.0025,41.0,True,False,92.2
+"Indeno(1,2,3-cd)pireno",pah,1491,0.2335,0.00025,0.0025,14.3,True,False,94.9
+Cerio,metal,1255,0.1966,0.00025,17.36,7176.0,True,False,6.69
+TPH (C6-C40),tph,1252,0.1961,0.015,33.5,286770.0,True,False,42.49
+TPH F1 (C6-C10),tph,1156,0.181,0.015,0.15,2666.0,True,False,86.76
+TPH F2 (C10-C28),tph,1111,0.174,0.025,14.0,74157.0,True,False,43.38
+TPH F3 (C28-C40),tph,1108,0.1735,0.025,37.650000000000006,44930.0,True,False,40.34
+Uranio,metal,1099,0.1721,0.0001,0.6103,3358.0,True,False,4.19
+Torio,metal,1085,0.1699,5e-05,1.7092,4696.0,True,False,14.19
+Wolframio,metal,1071,0.1677,0.0,0.0648,89546.0,True,False,34.83
+suma_btex,meta,969,0.1518,0.002,0.02,72.55,True,False,
+Benceno,btex,967,0.1514,0.0005,0.005,1.14,True,False,97.52
+Etilbenceno,btex,965,0.1511,0.0005,0.005,8.6,True,False,95.44
+Xilenos,btex,955,0.1496,0.0005,0.005,60.0,True,False,93.3
+Tolueno,btex,950,0.1488,0.0005,0.005,22.0,True,False,95.58
+o-Xileno,btex,944,0.1478,0.0005,0.005,50.0,True,False,93.96
+"m,p-Xileno",btex,751,0.1176,0.0005,0.005,5.0,True,False,96.01
+Silicio,mayor,499,0.0782,0.5,553.7,3766.0,False,False,0.4
+Sulfuro,anion,346,0.0542,0.005,0.41,170000.0,False,False,5.49
+Potencial de Neutralización Neto (NNP),aba,314,0.0492,-491.6,9.8315,8600.0,False,False,0.64
+Azufre Total,elemento,313,0.049,0.002,0.7,277000.0,False,False,0.32
+PAHs,pah,313,0.049,0.002,0.0027,7.82,False,False,90.42
+Sulfato,anion,309,0.0484,0.0,0.47,90000.0,False,False,6.15
+pH pasta,fisico,307,0.0481,2.15,7.79,730.0,False,False,0.0
+Potencial de Acidez Máximo (MPA),aba,304,0.0476,-1.2,3.45,2130.0,False,False,7.57
+Cromo Hexavalente,metal,265,0.0415,0.005,0.05,5.0,False,False,87.55
+Fizz Rating,aba,228,0.0357,0.0,0.0,4.0,False,False,0.0
+Ratio Potencial de Neutralización (RNP),aba,196,0.0307,-80.645,3.265,1035.0,False,False,11.22
+Potencial de Neutralización Sobek,aba,167,0.0262,0.0,17.6,883.0,False,False,0.6
+Potencial de Neutralizacion (PN),aba,137,0.0215,-13.33,10.8,911.0,False,False,3.65
+m-Xileno,btex,129,0.0202,0.005,0.005,20.0,False,False,91.47
+p-Xileno,btex,127,0.0199,0.005,0.005,20.0,False,False,91.34
+Cianuro Libre,anion,123,0.0193,0.015,0.15,25.1,False,False,86.99
+Cianuro Total,anion,87,0.0136,0.1,0.15,160.8,False,False,95.4
+Relacion PN/PA,aba,85,0.0133,-1.2,1.25,763.62,False,False,4.71
+Materia orgánica,fisico,74,0.0116,0.15,2.6500000000000004,12700.0,False,False,18.92
+% Arena,granulometria,35,0.0055,1.0,41.6,95.0,False,False,0.0
+% Limo,granulometria,33,0.0052,0.0,16.3,77.0,False,False,0.0
+% Arcilla,granulometria,33,0.0052,3.4,10.0,50.0,False,False,0.0
+pH,fisico,23,0.0036,2.84,3.99,7.71,False,False,0.0
+BTEX total,btex,20,0.0031,0.0005,0.0050799999999999994,0.8381,False,False,65.0
+Potencial de Acidez Maximo (PAM Basado en Azufre total),aba,17,0.0027,0.0,3.81,70.94,False,False,0.0
+% Grava,granulometria,16,0.0025,0.0,20.450000000000003,47.4,False,False,0.0
+Cianuro WAD,anion,8,0.0013,0.05,0.1,0.15,False,False,100.0
+Conductividad,fisico,6,0.0009,9.0,215.5,300.0,False,False,0.0
+Amonio,anion,4,0.0006,3.0,4.199999999999999,4.6,False,False,0.0
+Nitrato,anion,4,0.0006,0.08,0.095,0.42,False,False,0.0
+Carbono Orgánico Total (COT),fisico,3,0.0005,2.79,2.85,3.21,False,False,0.0
+Aceites y Grasas,fisico,3,0.0005,25.0,37.5,1008.0,False,False,66.67
+Organoléptico,fisico,2,0.0003,0.0,0.0,0.0,False,False,0.0
+TPH > C40,tph,2,0.0003,1.5,11.75,22.0,False,False,50.0
+ABA,aba,1,0.0002,3.0,3.0,3.0,False,False,0.0

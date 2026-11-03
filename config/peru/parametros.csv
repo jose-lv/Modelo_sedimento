@@ -1,0 +1,601 @@
+﻿parametro_original,unidad_original,parametro_estandar,familia,es_concentracion,factor_a_mg_kg,unidad_estandar,conversion_valida,usar_en_modelo,notas,n_registros
+ABA,%,ABA,aba,False,1.0,%,True,False,,1
+Fizz Rating,kg/TM,Fizz Rating,aba,False,1.0,kg/TM,True,False,,12
+Fizz Rating,mg/L,Fizz Rating,aba,False,1.0,mg/L,True,False,,7
+Fizz Rating,mg/kg,Fizz Rating,aba,False,1.0,mg/kg,True,False,,3
+Fizz Rating,mg/kg MS,Fizz Rating,aba,False,1.0,mg/kg MS,True,False,,63
+Fizz Rating,sin unidad,Fizz Rating,aba,False,1.0,sin unidad,True,False,,101
+Fizz Rating,,Fizz Rating,aba,False,1.0,,True,False,,0
+Potencial de Acidez Maximo (PAM Basado en Azufre total),kg/TM,Potencial de Acidez Maximo (PAM Basado en Azufre total),aba,False,1.0,kg/TM,True,False,,7
+Potencial de Acidez Maximo (PAM Basado en Azufre total),mg/kg MS,Potencial de Acidez Maximo (PAM Basado en Azufre total),aba,False,1.0,mg/kg MS,True,False,,10
+Potencial de Acidez Maximo (PAM Basado en Azufre total),,Potencial de Acidez Maximo (PAM Basado en Azufre total),aba,False,1.0,,True,False,,0
+Potencial de Acidez Máximo (MPA),Ausente,Potencial de Acidez Máximo (MPA),aba,False,1.0,Ausente,True,False,,1
+Potencial de Acidez Máximo (MPA),kg/TM,Potencial de Acidez Máximo (MPA),aba,False,1.0,kg/TM,True,False,,118
+Potencial de Acidez Máximo (MPA),mg/kg,Potencial de Acidez Máximo (MPA),aba,False,1.0,mg/kg,True,False,,11
+Potencial de Acidez Máximo (MPA),mg/kg MS,Potencial de Acidez Máximo (MPA),aba,False,1.0,mg/kg MS,True,False,,78
+Potencial de Acidez Máximo (MPA),sin unidad,Potencial de Acidez Máximo (MPA),aba,False,1.0,sin unidad,True,False,,26
+Potencial de Acidez Máximo (MPA),t CaCO3/1000t,Potencial de Acidez Máximo (MPA),aba,False,1.0,t CaCO3/1000t,True,False,,44
+Potencial de Acidez Maximo (MPA),t CaCO3/1000t,Potencial de Acidez Máximo (MPA),aba,False,1.0,t CaCO3/1000t,True,False,,26
+Potencial de Neutralizacion (PN),Ausente,Potencial de Neutralizacion (PN),aba,False,1.0,Ausente,True,False,,1
+Potencial de Neutralizacion (PN),kg/TM,Potencial de Neutralizacion (PN),aba,False,1.0,kg/TM,True,False,,26
+Potencial de Neutralizacion (PN),mg/L,Potencial de Neutralizacion (PN),aba,False,1.0,mg/L,True,False,,2
+Potencial de Neutralizacion (PN),mg/kg,Potencial de Neutralizacion (PN),aba,False,1.0,mg/kg,True,False,,2
+Potencial de Neutralizacion (PN),mg/kg MS,Potencial de Neutralizacion (PN),aba,False,1.0,mg/kg MS,True,False,,30
+Potencial de Neutralizacion (PN),sin unidad,Potencial de Neutralizacion (PN),aba,False,1.0,sin unidad,True,False,,9
+Potencial de Neutralizacion (PN),t CaCO3/1000t,Potencial de Neutralizacion (PN),aba,False,1.0,t CaCO3/1000t,True,False,,69
+Potencial de Neutralizacion (PN),,Potencial de Neutralizacion (PN),aba,False,1.0,,True,False,,0
+Potencial de Neutralización Neto (NNP),Ausente,Potencial de Neutralización Neto (NNP),aba,False,1.0,Ausente,True,False,Puede ser negativo,1
+Potencial de Neutralización Neto (NNP),kg/TM,Potencial de Neutralización Neto (NNP),aba,False,1.0,kg/TM,True,False,Puede ser negativo,126
+Potencial de Neutralización Neto (NNP),mg/kg,Potencial de Neutralización Neto (NNP),aba,False,1.0,mg/kg,True,False,Puede ser negativo,8
+Potencial de Neutralización Neto (NNP),mg/kg MS,Potencial de Neutralización Neto (NNP),aba,False,1.0,mg/kg MS,True,False,Puede ser negativo,86
+Potencial de Neutralización Neto (NNP),sin unidad,Potencial de Neutralización Neto (NNP),aba,False,1.0,sin unidad,True,False,Puede ser negativo,23
+Potencial de Neutralización Neto (NNP),t CaCO3/1000t,Potencial de Neutralización Neto (NNP),aba,False,1.0,t CaCO3/1000t,True,False,Puede ser negativo,44
+Potencial de Neutralizacion Neto (NNP),t CaCO3/1000t,Potencial de Neutralización Neto (NNP),aba,False,1.0,t CaCO3/1000t,True,False,Puede ser negativo,26
+Potencial de Neutralización Sobek,kg/TM,Potencial de Neutralización Sobek,aba,False,1.0,kg/TM,True,False,,91
+Potencial de Neutralización Sobek,mg/kg,Potencial de Neutralización Sobek,aba,False,1.0,mg/kg,True,False,,2
+Potencial de Neutralización Sobek,mg/kg MS,Potencial de Neutralización Sobek,aba,False,1.0,mg/kg MS,True,False,,60
+Potencial de Neutralización Sobek,sin unidad,Potencial de Neutralización Sobek,aba,False,1.0,sin unidad,True,False,,14
+Potencial de Neutralización Sobek,,Potencial de Neutralización Sobek,aba,False,1.0,,True,False,,0
+Potencial de Neutralizacion Sobek,,Potencial de Neutralización Sobek,aba,False,1.0,,True,False,,0
+Ratio Potencial de Neutralización (RNP),kg/TM,Ratio Potencial de Neutralización (RNP),aba,False,1.0,kg/TM,True,False,Puede ser negativo,13
+Ratio Potencial de Neutralizacion (RNP),mg/L,Ratio Potencial de Neutralización (RNP),aba,False,1.0,mg/L,True,False,Puede ser negativo,1
+Ratio Potencial de Neutralización (RNP),mg/kg,Ratio Potencial de Neutralización (RNP),aba,False,1.0,mg/kg,True,False,Puede ser negativo,4
+Ratio Potencial de Neutralización (RNP),mg/kg MS,Ratio Potencial de Neutralización (RNP),aba,False,1.0,mg/kg MS,True,False,Puede ser negativo,65
+Ratio Potencial de Neutralización (RNP),sin unidad,Ratio Potencial de Neutralización (RNP),aba,False,1.0,sin unidad,True,False,Puede ser negativo,92
+Ratio Potencial de Neutralización (RNP),,Ratio Potencial de Neutralización (RNP),aba,False,1.0,,True,False,Puede ser negativo,0
+Ratio Potencial de Neutralizacion (RNP),,Ratio Potencial de Neutralización (RNP),aba,False,1.0,,True,False,Puede ser negativo,0
+Relacion PN/PA,mg/L,Relacion PN/PA,aba,False,1.0,mg/L,True,False,,1
+Relacion PN/PA,mg/kg,Relacion PN/PA,aba,False,1.0,mg/kg,True,False,,1
+Relacion PN/PA,mg/kg MS,Relacion PN/PA,aba,False,1.0,mg/kg MS,True,False,,20
+Relacion PN/PA,sin unidad,Relacion PN/PA,aba,False,1.0,sin unidad,True,False,,54
+Relacion PN/PA,,Relacion PN/PA,aba,False,1.0,,True,False,,0
+Amonio (NH4+),mg/kg,Amonio,anion,True,1.0,mg/kg,True,False,,4
+"Bromuro, Br-",mg/L,Bromuro,anion,True,,mg/L,False,False,,2
+"Bromuro, Br-",mg/kg,Bromuro,anion,True,1.0,mg/kg,True,False,,14
+Cianuro Libre,mg/L,Cianuro Libre,anion,True,,mg/L,False,False,,3
+Cianuro Libre,mg/kg,Cianuro Libre,anion,True,1.0,mg/kg,True,False,,84
+Cianuro Libre,mg/kg MS,Cianuro Libre,anion,True,1.0,mg/kg MS,True,False,,39
+Cianuro Total,kg/TM,Cianuro Total,anion,True,1000.0,mg/kg MS,True,False,,1
+Cianuro Total,mg/L,Cianuro Total,anion,True,,mg/L,False,False,,7
+Cianuro Total,mg/kg,Cianuro Total,anion,True,1.0,mg/kg,True,False,,58
+Cianuro Total,mg/kg MS,Cianuro Total,anion,True,1.0,mg/kg MS,True,False,,28
+Cianuro WAD,mg/kg,Cianuro WAD,anion,True,1.0,mg/kg,True,False,,4
+Cianuro WAD,mg/kg MS,Cianuro WAD,anion,True,1.0,mg/kg MS,True,False,,4
+"Cloruros, Cl-",mg/L,Cloruro,anion,True,,mg/L,False,False,,3
+"Cloruros, Cl-",mg/kg,Cloruro,anion,True,1.0,mg/kg,True,False,,14
+"Fluoruros, F-",mg/L,Fluoruro,anion,True,,mg/L,False,False,,2
+"Fluoruros, F-",mg/kg,Fluoruro,anion,True,1.0,mg/kg,True,False,,14
+"Fosfatos, PO4-3",mg/L,Fosfato,anion,True,,mg/L,False,False,,3
+"Fosfatos, PO4-3",mg/kg,Fosfato,anion,True,1.0,mg/kg,True,False,,14
+Fosfatos (como P),mg/L,Fosfato (como P),anion,True,,mg/L,False,False,,2
+Fosfatos (como P),,Fosfato (como P),anion,True,,,False,False,,0
+"Nitratos, NO3-",mg/L,Nitrato,anion,True,,mg/L,False,False,,3
+"Nitratos, NO3-",mg/kg,Nitrato,anion,True,1.0,mg/kg,True,False,,14
+Nitratos,mg/kg,Nitrato,anion,True,1.0,mg/kg,True,False,,4
+Nitratos (como N),mg/L,Nitrato (como N),anion,True,,mg/L,False,False,,2
+Nitratos (como N),,Nitrato (como N),anion,True,,,False,False,,0
+"Nitritos, NO2-",mg/L,Nitrito,anion,True,,mg/L,False,False,,3
+"Nitritos, NO2-",mg/kg,Nitrito,anion,True,1.0,mg/kg,True,False,,14
+Nitritos (como N),mg/L,Nitrito (como N),anion,True,,mg/L,False,False,,2
+Nitritos (como N),,Nitrito (como N),anion,True,,,False,False,,0
+Sulfato Total,%,Sulfato,anion,True,10000.0,mg/kg MS,True,False,,130
+Sulfatos,%,Sulfato,anion,True,10000.0,mg/kg MS,True,False,,9
+Sulfato Total,kg/TM,Sulfato,anion,True,1000.0,mg/kg MS,True,False,,1
+"Sulfatos, SO4-2",mg/L,Sulfato,anion,True,,mg/L,False,False,,4
+Sulfato Total,mg/kg,Sulfato,anion,True,1.0,mg/kg,True,False,,18
+Sulfato(s),mg/kg,Sulfato,anion,True,1.0,mg/kg,True,False,,29
+"Sulfatos, SO4-2",mg/kg,Sulfato,anion,True,1.0,mg/kg,True,False,,13
+Sulfatos,mg/kg,Sulfato,anion,True,1.0,mg/kg,True,False,,11
+Sulfato Total,mg/kg MS,Sulfato,anion,True,1.0,mg/kg MS,True,False,,88
+Sulfato(s),mg/kg MS,Sulfato,anion,True,1.0,mg/kg MS,True,False,,22
+Sulfatos,mg/kg MS,Sulfato,anion,True,1.0,mg/kg MS,True,False,,1
+Sulfato Total,,Sulfato,anion,True,,,False,False,,0
+Sulfuro Total,%,Sulfuro,anion,True,10000.0,mg/kg MS,True,False,,128
+Sulfuros,%,Sulfuro,anion,True,10000.0,mg/kg MS,True,False,,9
+Sulfuro Total,kg/TM,Sulfuro,anion,True,1000.0,mg/kg MS,True,False,,3
+Sulfuro Total,mg/L,Sulfuro,anion,True,,mg/L,False,False,,4
+Sulfuro Total,mg/kg,Sulfuro,anion,True,1.0,mg/kg,True,False,,51
+Sulfuros,mg/kg,Sulfuro,anion,True,1.0,mg/kg,True,False,,72
+Sulfuro Total,mg/kg MS,Sulfuro,anion,True,1.0,mg/kg MS,True,False,,83
+Sulfuro Total,,Sulfuro,anion,True,,,False,False,,0
+"BTEX (Benceno, Tolueno, Etilbenceno, Xilenos)",mg/kg MS,BTEX total,btex,True,1.0,mg/kg MS,True,False,,20
+Benceno,mg/L,Benceno,btex,True,,mg/L,False,False,,56
+Benceno,mg/kg,Benceno,btex,True,1.0,mg/kg,True,False,,163
+Benceno,mg/kg MS,Benceno,btex,True,1.0,mg/kg MS,True,False,,804
+Benceno,,Benceno,btex,True,,,False,False,,0
+Etilbenceno,Intensidad de campo Eléctrico,Etilbenceno,btex,True,,Intensidad de campo Eléctrico,False,False,,1
+Etilbenceno,m3/s,Etilbenceno,btex,True,,m3/s,False,False,,1
+Etilbenceno,mg/L,Etilbenceno,btex,True,,mg/L,False,False,,57
+Etilbenceno,mg/kg,Etilbenceno,btex,True,1.0,mg/kg,True,False,,162
+Etilbenceno,mg/kg MS,Etilbenceno,btex,True,1.0,mg/kg MS,True,False,,803
+Etilbenceno,,Etilbenceno,btex,True,,,False,False,,0
+Tolueno,Intensidad de campo Eléctrico,Tolueno,btex,True,,Intensidad de campo Eléctrico,False,False,,1
+Tolueno,Wb/m2,Tolueno,btex,True,,Wb/m2,False,False,,1
+Tolueno,g,Tolueno,btex,True,,g,False,False,,1
+Tolueno,mg/L,Tolueno,btex,True,,mg/L,False,False,,71
+Tolueno,mg/kg,Tolueno,btex,True,1.0,mg/kg,True,False,,160
+Tolueno,mg/kg MS,Tolueno,btex,True,1.0,mg/kg MS,True,False,,790
+Tolueno,,Tolueno,btex,True,,,False,False,,0
+Xilenos,mg/L,Xilenos,btex,True,,mg/L,False,False,Suma de xilenos,68
+Xilenos,mg/kg,Xilenos,btex,True,1.0,mg/kg,True,False,Suma de xilenos,163
+Xilenos,mg/kg MS,Xilenos,btex,True,1.0,mg/kg MS,True,False,Suma de xilenos,792
+Xilenos,,Xilenos,btex,True,,,False,False,Suma de xilenos,0
+"m,p-Xileno",mg/L,"m,p-Xileno",btex,True,,mg/L,False,False,,46
+"m,p-Xileno",mg/kg,"m,p-Xileno",btex,True,1.0,mg/kg,True,False,,119
+"m,p-Xileno",mg/kg MS,"m,p-Xileno",btex,True,1.0,mg/kg MS,True,False,,632
+"m,p-Xileno",,"m,p-Xileno",btex,True,,,False,False,,0
+m-Xileno,mg/L,m-Xileno,btex,True,,mg/L,False,False,,9
+m-Xileno,mg/kg,m-Xileno,btex,True,1.0,mg/kg,True,False,,44
+m-Xileno,mg/kg MS,m-Xileno,btex,True,1.0,mg/kg MS,True,False,,85
+o-Xileno,mg/L,o-Xileno,btex,True,,mg/L,False,False,,61
+o-Xileno,mg/kg,o-Xileno,btex,True,1.0,mg/kg,True,False,,161
+o-Xileno,mg/kg MS,o-Xileno,btex,True,1.0,mg/kg MS,True,False,,783
+o-Xileno,mg/s,o-Xileno,btex,True,,mg/s,False,False,,1
+o-Xileno,,o-Xileno,btex,True,,,False,False,,0
+p-Xileno,mg/L,p-Xileno,btex,True,,mg/L,False,False,,10
+p-Xileno,mg/kg,p-Xileno,btex,True,1.0,mg/kg,True,False,,43
+p-Xileno,mg/kg MS,p-Xileno,btex,True,1.0,mg/kg MS,True,False,,84
+p-Xileno,,p-Xileno,btex,True,,,False,False,,0
+Azufre Total,%,Azufre Total,elemento,True,10000.0,mg/kg MS,True,False,Indicador de sulfuros,165
+Azufre Total,kg/TM,Azufre Total,elemento,True,1000.0,mg/kg MS,True,False,Indicador de sulfuros,1
+Azufre Total,mg/L,Azufre Total,elemento,True,,mg/L,False,False,Indicador de sulfuros,1
+Azufre Total,mg/kg,Azufre Total,elemento,True,1.0,mg/kg,True,False,Indicador de sulfuros,57
+Azufre Total,mg/kg MS,Azufre Total,elemento,True,1.0,mg/kg MS,True,False,Indicador de sulfuros,90
+Azufre Total,sin unidad,Azufre Total,elemento,True,,sin unidad,False,False,Indicador de sulfuros,2
+Aceites y Grasas ó MEH,mg/kg,Aceites y Grasas,fisico,False,1.0,mg/kg,True,False,,1
+Aceites y Grasas,mg/kg,Aceites y Grasas,fisico,False,1.0,mg/kg,True,False,,1
+Aceites y Grasas,mg/kg MS,Aceites y Grasas,fisico,False,1.0,mg/kg MS,True,False,,1
+Carbono Orgánico Total (COT),%,Carbono Orgánico Total (COT),fisico,False,1.0,%,True,False,,3
+Conductividad,mg/kg MS,Conductividad,fisico,False,1.0,mg/kg MS,True,False,,2
+Conductividad,µS/cm,Conductividad,fisico,False,1.0,µS/cm,True,False,,4
+Materia orgánica,%,Materia orgánica,fisico,False,1.0,%,True,False,,64
+Materia orgánica,mg/kg,Materia orgánica,fisico,False,1.0,mg/kg,True,False,,11
+Organoléptico,mg/kg,Organoléptico,fisico,False,1.0,mg/kg,True,False,,2
+pH,Unidad de pH,pH,fisico,False,1.0,Unidad de pH,True,False,,21
+pH,mg/kg MS,pH,fisico,False,1.0,mg/kg MS,True,False,,2
+pH Pasta,Unidad de pH,pH pasta,fisico,False,1.0,Unidad de pH,True,False,,70
+pH Pasta,kg/TM,pH pasta,fisico,False,1.0,kg/TM,True,False,,12
+pH Pasta,mg/L,pH pasta,fisico,False,1.0,mg/L,True,False,,2
+pH Pasta,mg/kg,pH pasta,fisico,False,1.0,mg/kg,True,False,,9
+pH en pasta,mg/kg,pH pasta,fisico,False,1.0,mg/kg,True,False,,3
+pH Pasta,mg/kg MS,pH pasta,fisico,False,1.0,mg/kg MS,True,False,,78
+pH en pasta,mg/kg MS,pH pasta,fisico,False,1.0,mg/kg MS,True,False,,4
+pH Pasta,sin unidad,pH pasta,fisico,False,1.0,sin unidad,True,False,,121
+pH en pasta,sin unidad,pH pasta,fisico,False,1.0,sin unidad,True,False,,10
+pH Pasta,t CaCO3/1000t,pH pasta,fisico,False,1.0,t CaCO3/1000t,True,False,,1
+pH Pasta,,pH pasta,fisico,False,1.0,,True,False,,0
+% Arcilla,%,% Arcilla,granulometria,False,1.0,%,True,False,,32
+% Arcilla,% que pasa,% Arcilla,granulometria,False,1.0,% que pasa,True,False,,1
+% Arcilla,,% Arcilla,granulometria,False,1.0,,True,False,,0
+% Arena,%,% Arena,granulometria,False,1.0,%,True,False,,34
+% Arena,% que pasa,% Arena,granulometria,False,1.0,% que pasa,True,False,,1
+% Arena,,% Arena,granulometria,False,1.0,,True,False,,0
+% Grava,%,% Grava,granulometria,False,1.0,%,True,False,,16
+% Grava,,% Grava,granulometria,False,1.0,,True,False,,0
+% Limo,%,% Limo,granulometria,False,1.0,%,True,False,,32
+% Limo,% que pasa,% Limo,granulometria,False,1.0,% que pasa,True,False,,1
+% Limo,mg/L,% Limo,granulometria,False,1.0,mg/L,True,False,,1
+% Limo,,% Limo,granulometria,False,1.0,,True,False,,0
+Shake Flask en aniones,mg/L,Shake Flask en aniones,lixiviado,False,1.0,mg/L,True,False,Ensayo de lixiviación (mg/L),2
+Aluminio,Intensidad de campo Eléctrico,Aluminio,mayor,True,,Intensidad de campo Eléctrico,False,True,Litogénico; no compone el índice,1
+Aluminio,mg/L,Aluminio,mayor,True,,mg/L,False,True,Litogénico; no compone el índice,368
+Aluminio,mg/kg,Aluminio,mayor,True,1.0,mg/kg,True,True,Litogénico; no compone el índice,1887
+Aluminio,mg/kg MS,Aluminio,mayor,True,1.0,mg/kg MS,True,True,Litogénico; no compone el índice,3851
+Aluminio,ml,Aluminio,mayor,True,,ml,False,True,Litogénico; no compone el índice,1
+Aluminio,sin unidad,Aluminio,mayor,True,,sin unidad,False,True,Litogénico; no compone el índice,1
+Aluminio,,Aluminio,mayor,True,,,False,True,Litogénico; no compone el índice,0
+Calcio,Intensidad de campo Eléctrico,Calcio,mayor,True,,Intensidad de campo Eléctrico,False,True,,3
+Calcio,kg/TM,Calcio,mayor,True,1000.0,mg/kg MS,True,True,,1
+Calcio,mg/L,Calcio,mayor,True,,mg/L,False,True,,375
+Calcio,mg/kg,Calcio,mayor,True,1.0,mg/kg,True,True,,1872
+Calcio,mg/kg MS,Calcio,mayor,True,1.0,mg/kg MS,True,True,,3835
+Calcio,mg/m3,Calcio,mayor,True,,mg/m3,False,True,,1
+Calcio,mg/s,Calcio,mayor,True,,mg/s,False,True,,1
+Calcio,ml,Calcio,mayor,True,,ml,False,True,,1
+Calcio,,Calcio,mayor,True,,,False,True,,0
+Fósforo,Intensidad de campo Eléctrico,Fósforo,mayor,True,,Intensidad de campo Eléctrico,False,True,,1
+Fosforo,Wb/m2,Fósforo,mayor,True,,Wb/m2,False,True,,1
+Fósforo,kg/TM,Fósforo,mayor,True,1000.0,mg/kg MS,True,True,,2
+Fósforo,mg/L,Fósforo,mayor,True,,mg/L,False,True,,314
+Fosforo,mg/L,Fósforo,mayor,True,,mg/L,False,True,,51
+Fósforo,mg/kg,Fósforo,mayor,True,1.0,mg/kg,True,True,,1794
+Fosforo,mg/kg,Fósforo,mayor,True,1.0,mg/kg,True,True,,68
+Fósforo,mg/kg MS,Fósforo,mayor,True,1.0,mg/kg MS,True,True,,3472
+Fosforo,mg/kg MS,Fósforo,mayor,True,1.0,mg/kg MS,True,True,,374
+Fósforo,mg/s,Fósforo,mayor,True,,mg/s,False,True,,1
+Fósforo,,Fósforo,mayor,True,,,False,True,,0
+Fosforo,,Fósforo,mayor,True,,,False,True,,0
+Hierro,kg/TM,Hierro,mayor,True,1000.0,mg/kg MS,True,True,Litogénico; no compone el índice,1
+Hierro,mg/L,Hierro,mayor,True,,mg/L,False,True,Litogénico; no compone el índice,371
+Hierro,mg/kg,Hierro,mayor,True,1.0,mg/kg,True,True,Litogénico; no compone el índice,1892
+Hierro,mg/kg MS,Hierro,mayor,True,1.0,mg/kg MS,True,True,Litogénico; no compone el índice,3842
+Hierro,mg/s,Hierro,mayor,True,,mg/s,False,True,Litogénico; no compone el índice,1
+Hierro,,Hierro,mayor,True,,,False,True,Litogénico; no compone el índice,0
+Magnesio,Intensidad de campo Eléctrico,Magnesio,mayor,True,,Intensidad de campo Eléctrico,False,True,,2
+Magnesio,mg/L,Magnesio,mayor,True,,mg/L,False,True,,370
+Magnesio,mg/kg,Magnesio,mayor,True,1.0,mg/kg,True,True,,1879
+Magnesio,mg/kg MS,Magnesio,mayor,True,1.0,mg/kg MS,True,True,,3838
+Magnesio,mg/s,Magnesio,mayor,True,,mg/s,False,True,,1
+Magnesio,sin unidad,Magnesio,mayor,True,,sin unidad,False,True,,1
+Magnesio,,Magnesio,mayor,True,,,False,True,,0
+Potasio,mg/L,Potasio,mayor,True,,mg/L,False,True,,375
+Potasio,mg/kg,Potasio,mayor,True,1.0,mg/kg,True,True,,1874
+Potasio,mg/kg MS,Potasio,mayor,True,1.0,mg/kg MS,True,True,,3839
+Potasio,mg/s,Potasio,mayor,True,,mg/s,False,True,,1
+Potasio,,Potasio,mayor,True,,,False,True,,0
+Silicio,mg/L,Silicio,mayor,True,,mg/L,False,True,,58
+Silicio,mg/kg,Silicio,mayor,True,1.0,mg/kg,True,True,,472
+Silicio,mg/kg MS,Silicio,mayor,True,1.0,mg/kg MS,True,True,,27
+Silicio,,Silicio,mayor,True,,,False,True,,0
+Sodio,Intensidad de campo Eléctrico,Sodio,mayor,True,,Intensidad de campo Eléctrico,False,True,,1
+Sodio,kg/TM,Sodio,mayor,True,1000.0,mg/kg MS,True,True,,1
+Sodio,mg/L,Sodio,mayor,True,,mg/L,False,True,,376
+Sodio,mg/kg,Sodio,mayor,True,1.0,mg/kg,True,True,,1872
+Sodio,mg/kg MS,Sodio,mayor,True,1.0,mg/kg MS,True,True,,3827
+Sodio,mg/m3,Sodio,mayor,True,,mg/m3,False,True,,1
+Sodio,mg/s,Sodio,mayor,True,,mg/s,False,True,,4
+Sodio,ml,Sodio,mayor,True,,ml,False,True,,1
+Sodio,,Sodio,mayor,True,,,False,True,,0
+Titanio,kg/TM,Titanio,mayor,True,1000.0,mg/kg MS,True,True,,3
+Titanio,mg/L,Titanio,mayor,True,,mg/L,False,True,,390
+Titanio,mg/kg,Titanio,mayor,True,1.0,mg/kg,True,True,,1862
+Titanio,mg/kg MS,Titanio,mayor,True,1.0,mg/kg MS,True,True,,3805
+Titanio,mg/s,Titanio,mayor,True,,mg/s,False,True,,2
+Titanio,ml,Titanio,mayor,True,,ml,False,True,,1
+Titanio,sin unidad,Titanio,mayor,True,,sin unidad,False,True,,1
+Titanio,,Titanio,mayor,True,,,False,True,,0
+Antimonio,kg/TM,Antimonio,metal,True,1000.0,mg/kg MS,True,True,,1
+Antimonio,mg/L,Antimonio,metal,True,,mg/L,False,True,,369
+Antimonio,mg/kg,Antimonio,metal,True,1.0,mg/kg,True,True,,1869
+Antimonio,mg/kg MS,Antimonio,metal,True,1.0,mg/kg MS,True,True,,3833
+Antimonio,mg/s,Antimonio,metal,True,,mg/s,False,True,,2
+Antimonio,sin unidad,Antimonio,metal,True,,sin unidad,False,True,,1
+Antimonio,,Antimonio,metal,True,,,False,True,,0
+Bario,Intensidad de campo Eléctrico,Bario,metal,True,,Intensidad de campo Eléctrico,False,True,,1
+Bario,kg/TM,Bario,metal,True,1000.0,mg/kg MS,True,True,,1
+Bario,mg/L,Bario,metal,True,,mg/L,False,True,,369
+Bario,mg/kg,Bario,metal,True,1.0,mg/kg,True,True,,1885
+Bario,mg/kg MS,Bario,metal,True,1.0,mg/kg MS,True,True,,3853
+Bario Total Real,mg/kg MS,Bario,metal,True,1.0,mg/kg MS,True,True,,1
+Bario,,Bario,metal,True,,,False,True,,0
+Berilio,kg/TM,Berilio,metal,True,1000.0,mg/kg MS,True,True,,1
+Berilio,mg/L,Berilio,metal,True,,mg/L,False,True,,372
+Berilio,mg/kg,Berilio,metal,True,1.0,mg/kg,True,True,,1877
+Berilio,mg/kg MS,Berilio,metal,True,1.0,mg/kg MS,True,True,,3826
+Berilio,ml,Berilio,metal,True,,ml,False,True,,1
+Berilio,,Berilio,metal,True,,,False,True,,0
+Bismuto,mg/L,Bismuto,metal,True,,mg/L,False,True,,71
+Bismuto,mg/kg,Bismuto,metal,True,1.0,mg/kg,True,True,,1148
+Bismuto,mg/kg MS,Bismuto,metal,True,1.0,mg/kg MS,True,True,,1279
+Bismuto,,Bismuto,metal,True,,,False,True,,0
+Cadmio,mg/L,Cadmio,metal,True,,mg/L,False,True,Índice,376
+Cadmio,mg/kg,Cadmio,metal,True,1.0,mg/kg,True,True,Índice,1950
+Cadmio,mg/kg MS,Cadmio,metal,True,1.0,mg/kg MS,True,True,Índice,3832
+Cadmio Total,mg/kg MS,Cadmio,metal,True,1.0,mg/kg MS,True,True,Índice,1
+Cadmio,mg/s,Cadmio,metal,True,,mg/s,False,True,Índice,1
+Cadmio,,Cadmio,metal,True,,,False,True,Índice,0
+Cerio,mg/L,Cerio,metal,True,,mg/L,False,True,Tierra rara,1
+Cerio,mg/kg,Cerio,metal,True,1.0,mg/kg,True,True,Tierra rara,350
+Cerio,mg/kg MS,Cerio,metal,True,1.0,mg/kg MS,True,True,Tierra rara,910
+Cerio,,Cerio,metal,True,,,False,True,Tierra rara,0
+Cobalto,mg/L,Cobalto,metal,True,,mg/L,False,True,,367
+Cobalto,mg/kg,Cobalto,metal,True,1.0,mg/kg,True,True,,1885
+Cobalto,mg/kg MS,Cobalto,metal,True,1.0,mg/kg MS,True,True,,3841
+Cobalto,mg/s,Cobalto,metal,True,,mg/s,False,True,,1
+Cobalto,sin unidad,Cobalto,metal,True,,sin unidad,False,True,,1
+Cobalto,,Cobalto,metal,True,,,False,True,,0
+Cobre,kg/TM,Cobre,metal,True,1000.0,mg/kg MS,True,True,Índice,2
+Cobre,mg/L,Cobre,metal,True,,mg/L,False,True,Índice,368
+Cobre,mg/kg,Cobre,metal,True,1.0,mg/kg,True,True,Índice,1940
+Cobre,mg/kg MS,Cobre,metal,True,1.0,mg/kg MS,True,True,Índice,3845
+Cobre,,Cobre,metal,True,,,False,True,Índice,0
+Cromo,kg/TM,Cromo,metal,True,1000.0,mg/kg MS,True,True,Índice,1
+Cromo,mg/L,Cromo,metal,True,,mg/L,False,True,Índice,366
+Cromo,mg/kg,Cromo,metal,True,1.0,mg/kg,True,True,Índice,1951
+Cromo,mg/kg MS,Cromo,metal,True,1.0,mg/kg MS,True,True,Índice,3849
+Cromo,mg/m3,Cromo,metal,True,,mg/m3,False,True,Índice,1
+Cromo,,Cromo,metal,True,,,False,True,Índice,0
+Cromo Hexavalente,mg/L,Cromo Hexavalente,metal,True,,mg/L,False,False,Cobertura mínima,1
+Cromo Hexavalente,mg/kg,Cromo Hexavalente,metal,True,1.0,mg/kg,True,False,Cobertura mínima,24
+Cromo Hexavalente,mg/kg MS,Cromo Hexavalente,metal,True,1.0,mg/kg MS,True,False,Cobertura mínima,240
+Cromo Hexavalente Total,mg/kg MS,Cromo Hexavalente,metal,True,1.0,mg/kg MS,True,False,Cobertura mínima,1
+Estaño,kg/TM,Estaño,metal,True,1000.0,mg/kg MS,True,True,,2
+Estaño,mg/L,Estaño,metal,True,,mg/L,False,True,,370
+Estaño,mg/kg,Estaño,metal,True,1.0,mg/kg,True,True,,1868
+Estaño,mg/kg MS,Estaño,metal,True,1.0,mg/kg MS,True,True,,3824
+Estaño,mg/s,Estaño,metal,True,,mg/s,False,True,,1
+Estaño,,Estaño,metal,True,,,False,True,,0
+Estroncio,Intensidad de campo Electrico,Estroncio,metal,True,,Intensidad de campo Electrico,False,True,,1
+Estroncio,g,Estroncio,metal,True,,g,False,True,,1
+Estroncio,mg/L,Estroncio,metal,True,,mg/L,False,True,,364
+Estroncio,mg/kg,Estroncio,metal,True,1.0,mg/kg,True,True,,1881
+Estroncio,mg/kg MS,Estroncio,metal,True,1.0,mg/kg MS,True,True,,3843
+Estroncio,mg/s,Estroncio,metal,True,,mg/s,False,True,,2
+Estroncio,,Estroncio,metal,True,,,False,True,,0
+Litio,kg/TM,Litio,metal,True,1000.0,mg/kg MS,True,True,,1
+Litio,mg/L,Litio,metal,True,,mg/L,False,True,,372
+Litio,mg/kg,Litio,metal,True,1.0,mg/kg,True,True,,1862
+Litio,mg/kg MS,Litio,metal,True,1.0,mg/kg MS,True,True,,3829
+Litio,mg/s,Litio,metal,True,,mg/s,False,True,,2
+Litio,,Litio,metal,True,,,False,True,,0
+Manganeso,Intensidad de campo Eléctrico,Manganeso,metal,True,,Intensidad de campo Eléctrico,False,True,Litogénico; no compone el índice,2
+Manganeso,kg/TM,Manganeso,metal,True,1000.0,mg/kg MS,True,True,Litogénico; no compone el índice,1
+Manganeso,mg/L,Manganeso,metal,True,,mg/L,False,True,Litogénico; no compone el índice,375
+Manganeso,mg/kg,Manganeso,metal,True,1.0,mg/kg,True,True,Litogénico; no compone el índice,1913
+Manganeso,mg/kg MS,Manganeso,metal,True,1.0,mg/kg MS,True,True,Litogénico; no compone el índice,3838
+Manganeso,,Manganeso,metal,True,,,False,True,Litogénico; no compone el índice,0
+Mercurio,Intensidad de campo Eléctrico,Mercurio,metal,True,,Intensidad de campo Eléctrico,False,True,Índice,2
+Mercurio,kg/TM,Mercurio,metal,True,1000.0,mg/kg MS,True,True,Índice,2
+Mercurio,mg/L,Mercurio,metal,True,,mg/L,False,True,Índice,319
+Mercurio,mg/kg,Mercurio,metal,True,1.0,mg/kg,True,True,Índice,1925
+Mercurio Total,mg/kg,Mercurio,metal,True,1.0,mg/kg,True,True,Índice,1
+Mercurio,mg/kg MS,Mercurio,metal,True,1.0,mg/kg MS,True,True,Índice,3714
+Mercurio Total,mg/kg MS,Mercurio,metal,True,1.0,mg/kg MS,True,True,Índice,13
+Mercurio,mg/s,Mercurio,metal,True,,mg/s,False,True,Índice,1
+Mercurio,,Mercurio,metal,True,,,False,True,Índice,0
+Molibdeno,Intensidad de campo Eléctrico,Molibdeno,metal,True,,Intensidad de campo Eléctrico,False,True,,2
+Molibdeno,Parásitos/L,Molibdeno,metal,True,,Parásitos/L,False,True,,1
+Molibdeno,mg/L,Molibdeno,metal,True,,mg/L,False,True,,372
+Molibdeno,mg/kg,Molibdeno,metal,True,1.0,mg/kg,True,True,,1880
+Molibdeno,mg/kg MS,Molibdeno,metal,True,1.0,mg/kg MS,True,True,,3818
+Molibdeno,,Molibdeno,metal,True,,,False,True,,0
+Níquel,kg/TM,Níquel,metal,True,1000.0,mg/kg MS,True,True,Índice,4
+Níquel,mg/L,Níquel,metal,True,,mg/L,False,True,Índice,315
+Niquel,mg/L,Níquel,metal,True,,mg/L,False,True,Índice,56
+Níquel,mg/kg,Níquel,metal,True,1.0,mg/kg,True,True,Índice,1802
+Niquel,mg/kg,Níquel,metal,True,1.0,mg/kg,True,True,Índice,78
+Níquel,mg/kg MS,Níquel,metal,True,1.0,mg/kg MS,True,True,Índice,3471
+Niquel,mg/kg MS,Níquel,metal,True,1.0,mg/kg MS,True,True,Índice,371
+Níquel,mg/s,Níquel,metal,True,,mg/s,False,True,Índice,2
+Níquel,,Níquel,metal,True,,,False,True,Índice,0
+Niquel,,Níquel,metal,True,,,False,True,Índice,0
+Plata,Intensidad de campo Eléctrico,Plata,metal,True,,Intensidad de campo Eléctrico,False,True,,2
+Plata,kg/TM,Plata,metal,True,1000.0,mg/kg MS,True,True,,2
+Plata,mg/L,Plata,metal,True,,mg/L,False,True,,378
+Plata,mg/kg,Plata,metal,True,1.0,mg/kg,True,True,,1874
+Plata,mg/kg MS,Plata,metal,True,1.0,mg/kg MS,True,True,,3821
+Plata,,Plata,metal,True,,,False,True,,0
+Plomo,Intensidad de campo Eléctrico,Plomo,metal,True,,Intensidad de campo Eléctrico,False,True,Índice,1
+Plomo,Wb/m2,Plomo,metal,True,,Wb/m2,False,True,Índice,1
+Plomo,g,Plomo,metal,True,,g,False,True,Índice,1
+Plomo,mg/L,Plomo,metal,True,,mg/L,False,True,Índice,373
+Plomo,mg/kg,Plomo,metal,True,1.0,mg/kg,True,True,Índice,1952
+Plomo,mg/kg MS,Plomo,metal,True,1.0,mg/kg MS,True,True,Índice,3832
+Plomo Total,mg/kg MS,Plomo,metal,True,1.0,mg/kg MS,True,True,Índice,1
+Plomo,,Plomo,metal,True,,,False,True,Índice,0
+Talio,Intensidad de campo Eléctrico,Talio,metal,True,,Intensidad de campo Eléctrico,False,True,,2
+Talio,kg/TM,Talio,metal,True,1000.0,mg/kg MS,True,True,,3
+Talio,mg/L,Talio,metal,True,,mg/L,False,True,,328
+Talio,mg/kg,Talio,metal,True,1.0,mg/kg,True,True,,1859
+Talio,mg/kg MS,Talio,metal,True,1.0,mg/kg MS,True,True,,3801
+Talio,mg/s,Talio,metal,True,,mg/s,False,True,,1
+Talio,sin unidad,Talio,metal,True,,sin unidad,False,True,,1
+Talio,,Talio,metal,True,,,False,True,,0
+Torio,mg/kg,Torio,metal,True,1.0,mg/kg,True,True,Radionucleido natural,306
+Torio,mg/kg MS,Torio,metal,True,1.0,mg/kg MS,True,True,Radionucleido natural,784
+Torio,,Torio,metal,True,,,False,True,Radionucleido natural,0
+Uranio,mg/L,Uranio,metal,True,,mg/L,False,True,Radionucleido natural,55
+Uranio,mg/kg,Uranio,metal,True,1.0,mg/kg,True,True,Radionucleido natural,316
+Uranio,mg/kg MS,Uranio,metal,True,1.0,mg/kg MS,True,True,Radionucleido natural,788
+Uranio,,Uranio,metal,True,,,False,True,Radionucleido natural,0
+Vanadio,Intensidad de campo Eléctrico,Vanadio,metal,True,,Intensidad de campo Eléctrico,False,True,,3
+Vanadio,kg/TM,Vanadio,metal,True,1000.0,mg/kg MS,True,True,,1
+Vanadio,mg/L,Vanadio,metal,True,,mg/L,False,True,,378
+Vanadio,mg/kg,Vanadio,metal,True,1.0,mg/kg,True,True,,1882
+Vanadio,mg/kg MS,Vanadio,metal,True,1.0,mg/kg MS,True,True,,3822
+Vanadio,mg/s,Vanadio,metal,True,,mg/s,False,True,,1
+Vanadio,sin unidad,Vanadio,metal,True,,sin unidad,False,True,,1
+Vanadio,,Vanadio,metal,True,,,False,True,,0
+Wolframio,mg/L,Wolframio,metal,True,,mg/L,False,True,,1
+Wolframio,mg/kg,Wolframio,metal,True,1.0,mg/kg,True,True,,289
+Wolframio,mg/kg MS,Wolframio,metal,True,1.0,mg/kg MS,True,True,,786
+Wolframio,,Wolframio,metal,True,,,False,True,,0
+Zinc,mg/L,Zinc,metal,True,,mg/L,False,True,Índice,380
+Zinc,mg/kg,Zinc,metal,True,1.0,mg/kg,True,True,Índice,1940
+Zinc,mg/kg MS,Zinc,metal,True,1.0,mg/kg MS,True,True,Índice,3825
+Zinc,mg/s,Zinc,metal,True,,mg/s,False,True,Índice,1
+Zinc,sin unidad,Zinc,metal,True,,sin unidad,False,True,Índice,2
+Zinc,,Zinc,metal,True,,,False,True,Índice,0
+Arsénico,Intensidad de campo Eléctrico,Arsénico,metaloide,True,,Intensidad de campo Eléctrico,False,True,Índice,1
+Arsénico,g,Arsénico,metaloide,True,,g,False,True,Índice,1
+Arsénico,kg/TM,Arsénico,metaloide,True,1000.0,mg/kg MS,True,True,Índice,2
+Arsénico,mg/L,Arsénico,metaloide,True,,mg/L,False,True,Índice,319
+Arsenico,mg/L,Arsénico,metaloide,True,,mg/L,False,True,Índice,51
+Arsénico,mg/kg,Arsénico,metaloide,True,1.0,mg/kg,True,True,Índice,1870
+Arsenico,mg/kg,Arsénico,metaloide,True,1.0,mg/kg,True,True,Índice,79
+Arsénico,mg/kg MS,Arsénico,metaloide,True,1.0,mg/kg MS,True,True,Índice,3465
+Arsénico Total,mg/kg MS,Arsénico,metaloide,True,1.0,mg/kg MS,True,True,Índice,1
+Arsenico,mg/kg MS,Arsénico,metaloide,True,1.0,mg/kg MS,True,True,Índice,375
+Arsénico,mg/s,Arsénico,metaloide,True,,mg/s,False,True,Índice,2
+Arsénico,,Arsénico,metaloide,True,,,False,True,Índice,0
+Arsenico,,Arsénico,metaloide,True,,,False,True,Índice,0
+Boro,kg/TM,Boro,metaloide,True,1000.0,mg/kg MS,True,True,,1
+Boro,mg/L,Boro,metaloide,True,,mg/L,False,True,,376
+Boro,mg/kg,Boro,metaloide,True,1.0,mg/kg,True,True,,1856
+Boro,mg/kg MS,Boro,metaloide,True,1.0,mg/kg MS,True,True,,3823
+Boro,mg/s,Boro,metaloide,True,,mg/s,False,True,,1
+Boro,ml,Boro,metaloide,True,,ml,False,True,,1
+Boro,,Boro,metaloide,True,,,False,True,,0
+Selenio,Intensidad de campo Eléctrico,Selenio,metaloide,True,,Intensidad de campo Eléctrico,False,True,,1
+Selenio,mg/L,Selenio,metaloide,True,,mg/L,False,True,,380
+Selenio,mg/kg,Selenio,metaloide,True,1.0,mg/kg,True,True,,1870
+Selenio,mg/kg MS,Selenio,metaloide,True,1.0,mg/kg MS,True,True,,3812
+Selenio,,Selenio,metaloide,True,,,False,True,,0
+"%Arena Fina, pasando N°40 y retenido en N°200 (0.075mm)",%,"%Arena Fina, pasando N°40 y retenido en N°200 (0.075mm)",otro,False,1.0,%,True,False,Sin equivalencia en el diccionario,5
+"%Arena Fina, pasando N°40 y retenido en N°200 (0.075mm)",% Retenido,"%Arena Fina, pasando N°40 y retenido en N°200 (0.075mm)",otro,False,1.0,% Retenido,True,False,Sin equivalencia en el diccionario,12
+"%Arena Fina, pasando N°40 y retenido en N°200 (0.075mm)",,"%Arena Fina, pasando N°40 y retenido en N°200 (0.075mm)",otro,False,1.0,,True,False,Sin equivalencia en el diccionario,0
+"%Arena Gruesa, pasando N°4 y retenido en N°10 (2.00mm)",%,"%Arena Gruesa, pasando N°4 y retenido en N°10 (2.00mm)",otro,False,1.0,%,True,False,Sin equivalencia en el diccionario,3
+"%Arena Gruesa, pasando N°4 y retenido en N°10 (2.00mm)",% Retenido,"%Arena Gruesa, pasando N°4 y retenido en N°10 (2.00mm)",otro,False,1.0,% Retenido,True,False,Sin equivalencia en el diccionario,12
+"%Arena Gruesa, pasando N°4 y retenido en N°10 (2.00mm)",% que pasa,"%Arena Gruesa, pasando N°4 y retenido en N°10 (2.00mm)",otro,False,1.0,% que pasa,True,False,Sin equivalencia en el diccionario,1
+"%Arena Gruesa, pasando N°4 y retenido en N°10 (2.00mm)",,"%Arena Gruesa, pasando N°4 y retenido en N°10 (2.00mm)",otro,False,1.0,,True,False,Sin equivalencia en el diccionario,0
+"%Arena Mediana, pasando N°10 y retenido en N°40 (0.425mm)",% Retenido,"%Arena Mediana, pasando N°10 y retenido en N°40 (0.425mm)",otro,False,1.0,% Retenido,True,False,Sin equivalencia en el diccionario,11
+"%Arena Mediana, pasando N°10 y retenido en N°40 (0.425mm)",% que pasa,"%Arena Mediana, pasando N°10 y retenido en N°40 (0.425mm)",otro,False,1.0,% que pasa,True,False,Sin equivalencia en el diccionario,2
+"%Arena Mediana, pasando N°10 y retenido en N°40 (0.425mm)",,"%Arena Mediana, pasando N°10 y retenido en N°40 (0.425mm)",otro,False,1.0,,True,False,Sin equivalencia en el diccionario,0
+"%Grava, pasando 75mm y retenida en malla N°4 (4.75mm)",% Retenido,"%Grava, pasando 75mm y retenida en malla N°4 (4.75mm)",otro,False,1.0,% Retenido,True,False,Sin equivalencia en el diccionario,11
+"%Grava, pasando 75mm y retenida en malla N°4 (4.75mm)",individuos/muestra,"%Grava, pasando 75mm y retenida en malla N°4 (4.75mm)",otro,False,1.0,individuos/muestra,True,False,Sin equivalencia en el diccionario,1
+"%Grava, pasando 75mm y retenida en malla N°4 (4.75mm)",,"%Grava, pasando 75mm y retenida en malla N°4 (4.75mm)",otro,False,1.0,,True,False,Sin equivalencia en el diccionario,0
+"%Tamaño Arcilla, mas pequeño que 0.005mm",%,"%Tamaño Arcilla, mas pequeño que 0.005mm",otro,False,1.0,%,True,False,Sin equivalencia en el diccionario,1
+"%Tamaño Arcilla, mas pequeño que 0.005mm",% Retenido,"%Tamaño Arcilla, mas pequeño que 0.005mm",otro,False,1.0,% Retenido,True,False,Sin equivalencia en el diccionario,11
+"%Tamaño Arcilla, mas pequeño que 0.005mm",,"%Tamaño Arcilla, mas pequeño que 0.005mm",otro,False,1.0,,True,False,Sin equivalencia en el diccionario,0
+"%Tamaño Limo, 0.074 a 0.005mm",%,"%Tamaño Limo, 0.074 a 0.005mm",otro,False,1.0,%,True,False,Sin equivalencia en el diccionario,3
+"%Tamaño Limo, 0.074 a 0.005mm",% Retenido,"%Tamaño Limo, 0.074 a 0.005mm",otro,False,1.0,% Retenido,True,False,Sin equivalencia en el diccionario,10
+"%Tamaño Limo, 0.074 a 0.005mm",individuos/muestra,"%Tamaño Limo, 0.074 a 0.005mm",otro,False,1.0,individuos/muestra,True,False,Sin equivalencia en el diccionario,1
+"%Tamaño Limo, 0.074 a 0.005mm",,"%Tamaño Limo, 0.074 a 0.005mm",otro,False,1.0,,True,False,Sin equivalencia en el diccionario,0
+0.075 mm (N° 200),%,0.075 mm (N° 200),otro,False,1.0,%,True,False,Sin equivalencia en el diccionario,2
+0.075 mm (N° 200),% que pasa,0.075 mm (N° 200),otro,False,1.0,% que pasa,True,False,Sin equivalencia en el diccionario,11
+0.075 mm (N° 200),g,0.075 mm (N° 200),otro,False,1.0,g,True,False,Sin equivalencia en el diccionario,6
+0.075 mm (N° 200),mg/L,0.075 mm (N° 200),otro,False,1.0,mg/L,True,False,Sin equivalencia en el diccionario,1
+0.075 mm (N° 200),,0.075 mm (N° 200),otro,False,1.0,,True,False,Sin equivalencia en el diccionario,0
+0.425 mm (N° 40),% que pasa,0.425 mm (N° 40),otro,False,1.0,% que pasa,True,False,Sin equivalencia en el diccionario,11
+0.425 mm (N° 40),,0.425 mm (N° 40),otro,False,1.0,,True,False,Sin equivalencia en el diccionario,0
+19 mm (3/4 pulg),% que pasa,19 mm (3/4 pulg),otro,False,1.0,% que pasa,True,False,Sin equivalencia en el diccionario,11
+19 mm (3/4 pulg),,19 mm (3/4 pulg),otro,False,1.0,,True,False,Sin equivalencia en el diccionario,0
+2.00 mm (N° 10),%,2.00 mm (N° 10),otro,False,1.0,%,True,False,Sin equivalencia en el diccionario,2
+2.00 mm (N° 10),% Retenido,2.00 mm (N° 10),otro,False,1.0,% Retenido,True,False,Sin equivalencia en el diccionario,2
+2.00 mm (N° 10),% que pasa,2.00 mm (N° 10),otro,False,1.0,% que pasa,True,False,Sin equivalencia en el diccionario,9
+2.00 mm (N° 10),g,2.00 mm (N° 10),otro,False,1.0,g,True,False,Sin equivalencia en el diccionario,5
+2.00 mm (N° 10),mg/L,2.00 mm (N° 10),otro,False,1.0,mg/L,True,False,Sin equivalencia en el diccionario,1
+2.00 mm (N° 10),,2.00 mm (N° 10),otro,False,1.0,,True,False,Sin equivalencia en el diccionario,0
+25 mm (1 pulg),% que pasa,25 mm (1 pulg),otro,False,1.0,% que pasa,True,False,Sin equivalencia en el diccionario,11
+25 mm (1 pulg),,25 mm (1 pulg),otro,False,1.0,,True,False,Sin equivalencia en el diccionario,0
+37.5 mm (1.5 pulg),% que pasa,37.5 mm (1.5 pulg),otro,False,1.0,% que pasa,True,False,Sin equivalencia en el diccionario,11
+37.5 mm (1.5 pulg),,37.5 mm (1.5 pulg),otro,False,1.0,,True,False,Sin equivalencia en el diccionario,0
+4.75 mm (N° 4),% que pasa,4.75 mm (N° 4),otro,False,1.0,% que pasa,True,False,Sin equivalencia en el diccionario,11
+4.75 mm (N° 4),,4.75 mm (N° 4),otro,False,1.0,,True,False,Sin equivalencia en el diccionario,0
+50 mm (2 pulg),% que pasa,50 mm (2 pulg),otro,False,1.0,% que pasa,True,False,Sin equivalencia en el diccionario,11
+50 mm (2 pulg),,50 mm (2 pulg),otro,False,1.0,,True,False,Sin equivalencia en el diccionario,0
+75 mm (3 pulg),% que pasa,75 mm (3 pulg),otro,False,1.0,% que pasa,True,False,Sin equivalencia en el diccionario,11
+75 mm (3 pulg),,75 mm (3 pulg),otro,False,1.0,,True,False,Sin equivalencia en el diccionario,0
+9.5 mm (3/8 pulg),% que pasa,9.5 mm (3/8 pulg),otro,False,1.0,% que pasa,True,False,Sin equivalencia en el diccionario,11
+9.5 mm (3/8 pulg),,9.5 mm (3/8 pulg),otro,False,1.0,,True,False,Sin equivalencia en el diccionario,0
+Análisis granulométrico,%,Análisis granulométrico,otro,False,1.0,%,True,False,Registro genérico,4
+Análisis granulométrico,sin unidad,Análisis granulométrico,otro,False,1.0,sin unidad,True,False,Registro genérico,2
+Compuestos Orgánicos Volátiles-COV,mg/kg MS,Compuestos Orgánicos Volátiles-COV,otro,False,1.0,mg/kg MS,True,False,,11
+Fracciones de Hidrocarburos F2 (&gt;C10-C28),mg/L,Fracciones de Hidrocarburos F2 (>C10-C28),otro,False,1.0,mg/L,True,False,Sin equivalencia en el diccionario,2
+Fracciones de Hidrocarburos F2 (&gt;C10-C28),mg/kg,Fracciones de Hidrocarburos F2 (>C10-C28),otro,False,1.0,mg/kg,True,False,Sin equivalencia en el diccionario,43
+Fracciones de Hidrocarburos F2 (&gt;C10-C28),mg/kg MS,Fracciones de Hidrocarburos F2 (>C10-C28),otro,False,1.0,mg/kg MS,True,False,Sin equivalencia en el diccionario,46
+Fracciones de Hidrocarburos F2 (&gt;C10-C28),mg/s,Fracciones de Hidrocarburos F2 (>C10-C28),otro,False,1.0,mg/s,True,False,Sin equivalencia en el diccionario,1
+Fracciones de Hidrocarburos F3 (&gt;C28-C40),mg/L,Fracciones de Hidrocarburos F3 (>C28-C40),otro,False,1.0,mg/L,True,False,Sin equivalencia en el diccionario,3
+Fracciones de Hidrocarburos F3 (&gt;C28-C40),mg/kg,Fracciones de Hidrocarburos F3 (>C28-C40),otro,False,1.0,mg/kg,True,False,Sin equivalencia en el diccionario,42
+Fracciones de Hidrocarburos F3 (&gt;C28-C40),mg/kg MS,Fracciones de Hidrocarburos F3 (>C28-C40),otro,False,1.0,mg/kg MS,True,False,Sin equivalencia en el diccionario,46
+Fracciones de Hidrocarburos F3 (&gt;C28-C40),mg/s,Fracciones de Hidrocarburos F3 (>C28-C40),otro,False,1.0,mg/s,True,False,Sin equivalencia en el diccionario,1
+Macrobentos,mg/kg,Macrobentos,otro,False,1.0,mg/kg,True,False,,2
+Menores de 0.005 mm,%,Menores de 0.005 mm,otro,False,1.0,%,True,False,Sin equivalencia en el diccionario,11
+Menores de 0.005 mm,,Menores de 0.005 mm,otro,False,1.0,,True,False,Sin equivalencia en el diccionario,0
+Menores de 0.074 mm,%,Menores de 0.074 mm,otro,False,1.0,%,True,False,Sin equivalencia en el diccionario,11
+Menores de 0.074 mm,,Menores de 0.074 mm,otro,False,1.0,,True,False,Sin equivalencia en el diccionario,0
+Metales Totales,mg/kg MS,Metales Totales,otro,False,1.0,mg/kg MS,True,False,"Registro genérico, sin analito",1
+Acenafteno,mg/L,Acenafteno,pah,True,,mg/L,False,False,,152
+Acenafteno,mg/kg,Acenafteno,pah,True,1.0,mg/kg,True,False,,172
+Acenafteno,mg/kg MS,Acenafteno,pah,True,1.0,mg/kg MS,True,False,,1357
+Acenafteno,,Acenafteno,pah,True,,,False,False,,0
+Acenaftileno,Intensidad de campo Eléctrico,Acenaftileno,pah,True,,Intensidad de campo Eléctrico,False,False,,1
+Acenaftileno,mg/L,Acenaftileno,pah,True,,mg/L,False,False,,148
+Acenaftileno,mg/kg,Acenaftileno,pah,True,1.0,mg/kg,True,False,,175
+Acenaftileno,mg/kg MS,Acenaftileno,pah,True,1.0,mg/kg MS,True,False,,1348
+Acenaftileno,,Acenaftileno,pah,True,,,False,False,,0
+Antraceno,Intensidad de campo Eléctrico,Antraceno,pah,True,,Intensidad de campo Eléctrico,False,False,,3
+Antraceno,mg/L,Antraceno,pah,True,,mg/L,False,False,,148
+Antraceno,mg/kg,Antraceno,pah,True,1.0,mg/kg,True,False,,174
+Antraceno,mg/kg MS,Antraceno,pah,True,1.0,mg/kg MS,True,False,,1357
+Antraceno,,Antraceno,pah,True,,,False,False,,0
+Benzo(Ghi)perileno,Intensidad de campo Eléctrico,Benzo(Ghi)perileno,pah,True,,Intensidad de campo Eléctrico,False,False,,1
+Benzo(Ghi)perileno,mg/L,Benzo(Ghi)perileno,pah,True,,mg/L,False,False,,153
+Benzo(Ghi)perileno,mg/kg,Benzo(Ghi)perileno,pah,True,1.0,mg/kg,True,False,,170
+Benzo(Ghi)perileno,mg/kg MS,Benzo(Ghi)perileno,pah,True,1.0,mg/kg MS,True,False,,1330
+Benzo(Ghi)perileno,mg/s,Benzo(Ghi)perileno,pah,True,,mg/s,False,False,,1
+Benzo(Ghi)perileno,,Benzo(Ghi)perileno,pah,True,,,False,False,,0
+Benzo(a)antraceno,Intensidad de campo Eléctrico,Benzo(a)antraceno,pah,True,,Intensidad de campo Eléctrico,False,False,,1
+Benzo(a)antraceno,g,Benzo(a)antraceno,pah,True,,g,False,False,,1
+Benzo(a)antraceno,mg/L,Benzo(a)antraceno,pah,True,,mg/L,False,False,,152
+Benzo(a)antraceno,mg/kg,Benzo(a)antraceno,pah,True,1.0,mg/kg,True,False,,172
+Benzo(a)antraceno,mg/kg MS,Benzo(a)antraceno,pah,True,1.0,mg/kg MS,True,False,,1355
+Benzo(a)antraceno,,Benzo(a)antraceno,pah,True,,,False,False,,0
+Benzo(a)pireno,Intensidad de campo Eléctrico,Benzo(a)pireno,pah,True,,Intensidad de campo Eléctrico,False,False,Cancerígeno; guía CCME,3
+Benzo(a)pireno,mg/L,Benzo(a)pireno,pah,True,,mg/L,False,False,Cancerígeno; guía CCME,155
+Benzo(a)pireno,mg/kg,Benzo(a)pireno,pah,True,1.0,mg/kg,True,False,Cancerígeno; guía CCME,174
+Benzo(a)pireno,mg/kg MS,Benzo(a)pireno,pah,True,1.0,mg/kg MS,True,False,Cancerígeno; guía CCME,1351
+Benzo(a)pireno,,Benzo(a)pireno,pah,True,,,False,False,Cancerígeno; guía CCME,0
+Benzo(b)fluoranteno,Intensidad de campo Eléctrico,Benzo(b)fluoranteno,pah,True,,Intensidad de campo Eléctrico,False,False,,1
+Benzo(b)fluoranteno,mg/L,Benzo(b)fluoranteno,pah,True,,mg/L,False,False,,152
+Benzo(b)fluoranteno,mg/kg,Benzo(b)fluoranteno,pah,True,1.0,mg/kg,True,False,,167
+Benzo(b)fluoranteno,mg/kg MS,Benzo(b)fluoranteno,pah,True,1.0,mg/kg MS,True,False,,1335
+Benzo(b)fluoranteno,,Benzo(b)fluoranteno,pah,True,,,False,False,,0
+Benzo(k)fluoranteno,Intensidad de campo Eléctrico,Benzo(k)fluoranteno,pah,True,,Intensidad de campo Eléctrico,False,False,,1
+Benzo(k)fluoranteno,mg/L,Benzo(k)fluoranteno,pah,True,,mg/L,False,False,,152
+Benzo(k)fluoranteno,mg/kg,Benzo(k)fluoranteno,pah,True,1.0,mg/kg,True,False,,170
+Benzo(k)fluoranteno,mg/kg MS,Benzo(k)fluoranteno,pah,True,1.0,mg/kg MS,True,False,,1333
+Benzo(k)fluoranteno,,Benzo(k)fluoranteno,pah,True,,,False,False,,0
+Criseno,Intensidad de campo Eléctrico,Criseno,pah,True,,Intensidad de campo Eléctrico,False,False,,2
+Criseno,mg/L,Criseno,pah,True,,mg/L,False,False,,151
+Criseno,mg/kg,Criseno,pah,True,1.0,mg/kg,True,False,,171
+Criseno,mg/kg MS,Criseno,pah,True,1.0,mg/kg MS,True,False,,1356
+Criseno,sin unidad,Criseno,pah,True,,sin unidad,False,False,,1
+Criseno,,Criseno,pah,True,,,False,False,,0
+"Dibenzo(a,h)antraceno",Intensidad de campo Eléctrico,"Dibenzo(a,h)antraceno",pah,True,,Intensidad de campo Eléctrico,False,False,,1
+"Dibenzo(a,h)antraceno",mg/L,"Dibenzo(a,h)antraceno",pah,True,,mg/L,False,False,,150
+"Dibenzo(a,h)antraceno",mg/kg,"Dibenzo(a,h)antraceno",pah,True,1.0,mg/kg,True,False,,174
+"Dibenzo(a,h)antraceno",mg/kg MS,"Dibenzo(a,h)antraceno",pah,True,1.0,mg/kg MS,True,False,,1357
+"Dibenzo(a,h)antraceno",,"Dibenzo(a,h)antraceno",pah,True,,,False,False,,0
+Fenantreno,Intensidad de campo Eléctrico,Fenantreno,pah,True,,Intensidad de campo Eléctrico,False,False,,2
+Fenantreno,mg/L,Fenantreno,pah,True,,mg/L,False,False,,149
+Fenantreno,mg/kg,Fenantreno,pah,True,1.0,mg/kg,True,False,,173
+Fenantreno,mg/kg MS,Fenantreno,pah,True,1.0,mg/kg MS,True,False,,1357
+Fenantreno,,Fenantreno,pah,True,,,False,False,,0
+Fluoranteno,Intensidad de campo Eléctrico,Fluoranteno,pah,True,,Intensidad de campo Eléctrico,False,False,,1
+Fluoranteno,mg/L,Fluoranteno,pah,True,,mg/L,False,False,,156
+Fluoranteno,mg/kg,Fluoranteno,pah,True,1.0,mg/kg,True,False,,170
+Fluoranteno,mg/kg MS,Fluoranteno,pah,True,1.0,mg/kg MS,True,False,,1355
+Fluoranteno,,Fluoranteno,pah,True,,,False,False,,0
+Fluoreno,mg/L,Fluoreno,pah,True,,mg/L,False,False,,155
+Fluoreno,mg/kg,Fluoreno,pah,True,1.0,mg/kg,True,False,,174
+Fluoreno,mg/kg MS,Fluoreno,pah,True,1.0,mg/kg MS,True,False,,1354
+Fluoreno,,Fluoreno,pah,True,,,False,False,,0
+"Indeno(1,2,3-cd)pireno",Intensidad de campo Eléctrico,"Indeno(1,2,3-cd)pireno",pah,True,,Intensidad de campo Eléctrico,False,False,,4
+"Indeno(1,2,3-cd)pireno",mg/L,"Indeno(1,2,3-cd)pireno",pah,True,,mg/L,False,False,,160
+"Indeno(1,2,3-cd)pireno",mg/kg,"Indeno(1,2,3-cd)pireno",pah,True,1.0,mg/kg,True,False,,167
+"Indeno(1,2,3-cd)pireno",mg/kg MS,"Indeno(1,2,3-cd)pireno",pah,True,1.0,mg/kg MS,True,False,,1324
+"Indeno(1,2,3-cd)pireno",mg/s,"Indeno(1,2,3-cd)pireno",pah,True,,mg/s,False,False,,1
+"Indeno(1,2,3-cd)pireno",,"Indeno(1,2,3-cd)pireno",pah,True,,,False,False,,0
+Naftaleno,Intensidad de campo Eléctrico,Naftaleno,pah,True,,Intensidad de campo Eléctrico,False,False,,1
+Naftaleno,mg/L,Naftaleno,pah,True,,mg/L,False,False,,161
+Naftaleno,mg/kg,Naftaleno,pah,True,1.0,mg/kg,True,False,,171
+Naftaleno,mg/kg MS,Naftaleno,pah,True,1.0,mg/kg MS,True,False,,1350
+Naftaleno,,Naftaleno,pah,True,,,False,False,,0
+PAHs,mg/kg,PAHs,pah,True,1.0,mg/kg,True,False,Suma de PAH,37
+PAHs,mg/kg MS,PAHs,pah,True,1.0,mg/kg MS,True,False,Suma de PAH,276
+Pireno,mg/L,Pireno,pah,True,,mg/L,False,False,,159
+Pireno,mg/kg,Pireno,pah,True,1.0,mg/kg,True,False,,174
+Pireno,mg/kg MS,Pireno,pah,True,1.0,mg/kg MS,True,False,,1350
+Pireno,,Pireno,pah,True,,,False,False,,0
+TPH (C6-C40),Intensidad de campo Eléctrico,TPH (C6-C40),tph,True,,Intensidad de campo Eléctrico,False,False,,3
+TPH (C6-C40),mg/L,TPH (C6-C40),tph,True,,mg/L,False,False,,193
+TPH (C6-C40),mg/kg,TPH (C6-C40),tph,True,1.0,mg/kg,True,False,,76
+Hidrocarburos Totales de Petróleo -TPH,mg/kg,TPH (C6-C40),tph,True,1.0,mg/kg,True,False,,7
+TPH (C6-C40),mg/kg MS,TPH (C6-C40),tph,True,1.0,mg/kg MS,True,False,,1159
+Hidrocarburos Totales de Petróleo -TPH,mg/kg MS,TPH (C6-C40),tph,True,1.0,mg/kg MS,True,False,,1
+Hidrocarburos Totales de Petroleo-TPH,mg/kg MS,TPH (C6-C40),tph,True,1.0,mg/kg MS,True,False,,9
+TPH (C6-C40),mg/m3,TPH (C6-C40),tph,True,,mg/m3,False,False,,1
+TPH (C6-C40),mg/s,TPH (C6-C40),tph,True,,mg/s,False,False,,1
+TPH mayor a C40,mg/kg,TPH > C40,tph,True,1.0,mg/kg,True,False,,2
+Fracciones de Hidrocarburos F1 (C6-C10),mg/L,TPH F1 (C6-C10),tph,True,,mg/L,False,False,,11
+Fracciones de Hidrocarburos F1 (C6-C10),mg/kg,TPH F1 (C6-C10),tph,True,1.0,mg/kg,True,False,,119
+Hidrocarburos Totales de Petroleo F1 (C6 - C10),mg/kg,TPH F1 (C6-C10),tph,True,1.0,mg/kg,True,False,,1
+Hidrocarburos Totales de Petroleo F1,mg/kg,TPH F1 (C6-C10),tph,True,1.0,mg/kg,True,False,,17
+Fracciones de Hidrocarburos F1 (C6-C10),mg/kg MS,TPH F1 (C6-C10),tph,True,1.0,mg/kg MS,True,False,,599
+Hidrocarburos Totales de Petroleo F1,mg/kg MS,TPH F1 (C6-C10),tph,True,1.0,mg/kg MS,True,False,,414
+Hidrocarburos Totales de Petroleo F1 (C6 - C10),mg/kg MS,TPH F1 (C6-C10),tph,True,1.0,mg/kg MS,True,False,,6
+Hidrocarburos Totales de Petroleo F2,Intensidad de campo Eléctrico,TPH F2 (C10-C28),tph,True,,Intensidad de campo Eléctrico,False,False,,1
+Fracciones de Hidrocarburos F2 (C10-C28),mg/L,TPH F2 (C10-C28),tph,True,,mg/L,False,False,,7
+Fracciones de Hidrocarburos F2 (C10-C28),mg/kg,TPH F2 (C10-C28),tph,True,1.0,mg/kg,True,False,,88
+Hidrocarburos Totales de Petroleo F2 (C10 - C28),mg/kg,TPH F2 (C10-C28),tph,True,1.0,mg/kg,True,False,,1
+Hidrocarburos Totales de Petroleo F2,mg/kg,TPH F2 (C10-C28),tph,True,1.0,mg/kg,True,False,,24
+Fracciones de Hidrocarburos F2 (C10-C28),mg/kg MS,TPH F2 (C10-C28),tph,True,1.0,mg/kg MS,True,False,,572
+Hidrocarburos Totales de Petroleo F2,mg/kg MS,TPH F2 (C10-C28),tph,True,1.0,mg/kg MS,True,False,,425
+Hidrocarburos Totales de Petroleo F2 (C10 - C28),mg/kg MS,TPH F2 (C10-C28),tph,True,1.0,mg/kg MS,True,False,,6
+Fracciones de Hidrocarburos F3 (C28-C40),mg/L,TPH F3 (C28-C40),tph,True,,mg/L,False,False,,7
+Fracciones de Hidrocarburos F3 (C28-C40),mg/kg,TPH F3 (C28-C40),tph,True,1.0,mg/kg,True,False,,88
+Hidrocarburos Totales de Petroleo F3,mg/kg,TPH F3 (C28-C40),tph,True,1.0,mg/kg,True,False,,24
+Fracciones de Hidrocarburos F3 (C28-C40),mg/kg MS,TPH F3 (C28-C40),tph,True,1.0,mg/kg MS,True,False,,572
+Hidrocarburos Totales de Petroleo F3,mg/kg MS,TPH F3 (C28-C40),tph,True,1.0,mg/kg MS,True,False,,422
+Hidrocarburos Totales de Petroleo F3 (C28 - C40),mg/kg MS,TPH F3 (C28-C40),tph,True,1.0,mg/kg MS,True,False,,6

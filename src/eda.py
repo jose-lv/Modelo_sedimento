@@ -47,7 +47,9 @@ def ejecutar(riesgo: pd.DataFrame, cobertura: pd.DataFrame, guias: pd.DataFrame)
         )
     plots.distribuciones(riesgo, params_modelo)
     plots.correlaciones(riesgo, [p for p in params_modelo if p in riesgo.columns][:24])
-    plots.boxplot_por_grupo(riesgo, "PLI", "DISTRITO")
+    plots.boxplot_por_grupo(
+        riesgo, "PLI", cfg.ALCANCE_SPEC.get("columna_territorio", "DISTRITO")
+    )
     plots.serie_temporal(riesgo, "PLI")
     plots.mapa_puntos(riesgo, "PLI")
     plots.mapa_nivel(riesgo)
@@ -68,6 +70,8 @@ def ejecutar(riesgo: pd.DataFrame, cobertura: pd.DataFrame, guias: pd.DataFrame)
         "mediana_PLI": float(riesgo["PLI"].median()),
         "mediana_RI": float(riesgo["RI"].median()),
         "distritos": sorted(riesgo["DISTRITO"].dropna().unique().tolist()),
+        "n_distritos": int(riesgo["DISTRITO"].nunique(dropna=True)),
+        "n_departamentos": int(riesgo["DEPARTAMENTO"].nunique(dropna=True)),
         "nivel_riesgo_conteo": riesgo["nivel_riesgo"].value_counts().to_dict(),
     }
     LOG.info("EDA: %s muestras, %s puntos, %s-%s",

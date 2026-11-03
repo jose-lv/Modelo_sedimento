@@ -1,0 +1,121 @@
+﻿parametro_estandar,n,n_censurados,pct_censurado,mediana,maximo,familia
+Cromo,5795,314,5.42,10.3,9323.0,metal
+Arsénico,5786,824,14.24,16.6,59662.0,metaloide
+Cobre,5781,88,1.52,38.5,122054.0,metal
+Plomo,5779,428,7.41,20.08,39310.0,metal
+Cadmio,5777,1304,22.57,0.5,28244.0,metal
+Zinc,5759,80,1.39,75.6,366170.0,metal
+Manganeso,5746,105,1.83,331.0,259992.0,metal
+Bario,5734,53,0.92,93.85499999999999,17439.0,metal
+Aluminio,5732,26,0.45,9164.0,406888.0,mayor
+Hierro,5730,18,0.31,21344.0,21906222.0,mayor
+Níquel,5720,681,11.91,7.235,1051.0,metal
+Cobalto,5720,652,11.4,6.1535,14289.0,metal
+Estroncio,5718,115,2.01,40.394999999999996,36117.0,metal
+Magnesio,5711,83,1.45,2456.0,124958.0,mayor
+Potasio,5707,85,1.49,938.0,95072.0,mayor
+Fósforo,5705,81,1.42,572.0,53085.0,mayor
+Calcio,5703,51,0.89,3980.0,1333381.0,mayor
+Vanadio,5699,112,1.97,34.24,2985.0,metal
+Antimonio,5698,2526,44.33,0.3358,10260.0,metal
+Berilio,5698,1851,32.49,0.48085,7133.0,metal
+Sodio,5694,543,9.54,162.0,41485.0,mayor
+Molibdeno,5692,1442,25.33,1.14,4683.0,metal
+Plata,5691,3777,66.37,0.125,3939.0,metal
+Estaño,5688,2459,43.23,0.7235,6996.0,metal
+Litio,5686,1134,19.94,6.25,67849.0,metal
+Selenio,5676,1945,34.27,1.91,7420.0,metaloide
+Boro,5674,2559,45.1,3.64,70178.0,metaloide
+Titanio,5664,21,0.37,127.15,11298.0,mayor
+Talio,5657,2544,44.97,0.432,11946.0,metal
+Mercurio,5639,2583,45.81,0.055,538.0,metal
+Bismuto,2422,1433,59.17,3.75,27140.0,metal
+"Dibenzo(a,h)antraceno",1531,1433,93.6,0.002,40.0,pah
+Antraceno,1531,1395,91.12,0.0025,5.55,pah
+Fenantreno,1530,1241,81.11,0.0025,46.0,pah
+Acenafteno,1529,1388,90.78,0.0025,5.0,pah
+Fluoreno,1528,1306,85.47,0.0025,21.0,pah
+Criseno,1527,1205,78.91,0.0025,229.0,pah
+Benzo(a)antraceno,1527,1398,91.55,0.0025,33.3,pah
+Benzo(a)pireno,1525,1409,92.39,0.0025,54.0,pah
+Fluoranteno,1525,1353,88.72,0.0025,7.58,pah
+Pireno,1524,1267,83.14,0.0025,315.0,pah
+Acenaftileno,1523,1416,92.97,0.0025,5.0,pah
+Naftaleno,1521,1371,90.14,0.0015,52.0,pah
+Benzo(k)fluoranteno,1503,1463,97.34,0.0025,5.0,pah
+Benzo(b)fluoranteno,1502,1328,88.42,0.0025,100.0,pah
+Benzo(Ghi)perileno,1500,1383,92.2,0.0025,41.0,pah
+"Indeno(1,2,3-cd)pireno",1491,1415,94.9,0.0025,14.3,pah
+Cerio,1255,84,6.69,17.36,7176.0,metal
+TPH (C6-C40),1252,532,42.49,33.5,286770.0,tph
+TPH F1 (C6-C10),1156,1003,86.76,0.15,2666.0,tph
+TPH F2 (C10-C28),1111,482,43.38,14.0,74157.0,tph
+TPH F3 (C28-C40),1108,447,40.34,37.650000000000006,44930.0,tph
+Uranio,1099,46,4.19,0.6103,3358.0,metal
+Torio,1085,154,14.19,1.7092,4696.0,metal
+Wolframio,1071,373,34.83,0.0648,89546.0,metal
+Benceno,967,943,97.52,0.005,1.14,btex
+Etilbenceno,965,921,95.44,0.005,10.0,btex
+Xilenos,955,891,93.3,0.005,60.0,btex
+Tolueno,950,908,95.58,0.005,22.0,btex
+o-Xileno,944,887,93.96,0.005,100.0,btex
+"m,p-Xileno",751,721,96.01,0.005,10.0,btex
+Silicio,499,2,0.4,553.7,3766.0,mayor
+Sulfuro,346,19,5.49,0.41,170000.0,anion
+Potencial de Neutralización Neto (NNP),314,2,0.64,9.8315,8600.0,aba
+PAHs,313,283,90.42,0.0027,7.82,pah
+Azufre Total,313,1,0.32,0.7,277000.0,elemento
+Sulfato,309,19,6.15,0.47,90000.0,anion
+pH pasta,307,0,0.0,7.79,730.0,fisico
+Potencial de Acidez Máximo (MPA),304,23,7.57,3.45,2130.0,aba
+Cromo Hexavalente,265,232,87.55,0.05,5.0,metal
+Fizz Rating,228,0,0.0,0.0,4.0,aba
+Ratio Potencial de Neutralización (RNP),196,22,11.22,3.265,1035.0,aba
+Potencial de Neutralización Sobek,167,1,0.6,17.6,883.0,aba
+Potencial de Neutralizacion (PN),137,5,3.65,10.8,911.0,aba
+m-Xileno,129,118,91.47,0.005,20.0,btex
+p-Xileno,127,116,91.34,0.005,20.0,btex
+Cianuro Libre,123,107,86.99,0.15,25.1,anion
+Fracciones de Hidrocarburos F2 (>C10-C28),89,30,33.71,33.0,15003.0,otro
+Fracciones de Hidrocarburos F3 (>C28-C40),88,31,35.23,43.5,22800.0,otro
+Cianuro Total,87,83,95.4,0.15,160.8,anion
+Relacion PN/PA,85,4,4.71,1.25,763.62,aba
+Materia orgánica,74,14,18.92,2.6500000000000004,12700.0,fisico
+% Arena,35,0,0.0,41.6,95.0,granulometria
+% Arcilla,33,0,0.0,10.0,50.0,granulometria
+% Limo,33,0,0.0,16.3,77.0,granulometria
+pH,23,0,0.0,3.99,7.71,fisico
+BTEX total,20,13,65.0,0.0050799999999999994,0.8381,btex
+0.075 mm (N° 200),19,0,0.0,20.3,99.0,otro
+2.00 mm (N° 10),18,1,5.56,49.25,100.0,otro
+Potencial de Acidez Maximo (PAM Basado en Azufre total),17,0,0.0,3.81,70.94,aba
+"%Arena Fina, pasando N°40 y retenido en N°200 (0.075mm)",17,0,0.0,9.4,23.3,otro
+% Grava,16,0,0.0,20.450000000000003,47.4,granulometria
+"%Arena Gruesa, pasando N°4 y retenido en N°10 (2.00mm)",16,0,0.0,16.8,89.14,otro
+"%Tamaño Limo, 0.074 a 0.005mm",14,0,0.0,15.8,77.0,otro
+"%Arena Mediana, pasando N°10 y retenido en N°40 (0.425mm)",13,0,0.0,13.4,90.05,otro
+"%Tamaño Arcilla, mas pequeño que 0.005mm",12,0,0.0,4.75,22.0,otro
+"%Grava, pasando 75mm y retenida en malla N°4 (4.75mm)",12,0,0.0,27.45,47.4,otro
+0.425 mm (N° 40),11,0,0.0,35.8,99.5,otro
+19 mm (3/4 pulg),11,0,0.0,100.0,100.0,otro
+37.5 mm (1.5 pulg),11,0,0.0,100.0,100.0,otro
+25 mm (1 pulg),11,0,0.0,100.0,100.0,otro
+4.75 mm (N° 4),11,0,0.0,72.5,100.0,otro
+50 mm (2 pulg),11,0,0.0,100.0,100.0,otro
+75 mm (3 pulg),11,0,0.0,100.0,100.0,otro
+9.5 mm (3/8 pulg),11,0,0.0,92.3,100.0,otro
+Compuestos Orgánicos Volátiles-COV,11,10,90.91,0.01,0.02,otro
+Menores de 0.005 mm,11,0,0.0,4.7,22.0,otro
+Menores de 0.074 mm,11,0,0.0,16.3,77.0,otro
+Cianuro WAD,8,8,100.0,0.1,0.3,anion
+Conductividad,6,0,0.0,215.5,300.0,fisico
+Análisis granulométrico,6,0,0.0,95.0,95.0,otro
+Nitrato,4,0,0.0,0.095,0.42,anion
+Amonio,4,0,0.0,4.199999999999999,4.6,anion
+Carbono Orgánico Total (COT),3,0,0.0,2.85,3.21,fisico
+Aceites y Grasas,3,2,66.67,37.5,1008.0,fisico
+Organoléptico,2,0,0.0,0.0,0.0,fisico
+Macrobentos,2,0,0.0,20.0,28.0,otro
+TPH > C40,2,1,50.0,11.75,22.0,tph
+Metales Totales,1,0,0.0,123.0,123.0,otro
+ABA,1,0,0.0,3.0,3.0,aba

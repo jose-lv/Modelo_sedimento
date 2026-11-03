@@ -1,0 +1,54 @@
+{
+  "tarea": "regresion_pli",
+  "modelo": "XGBRegressor",
+  "top_5": [
+    {
+      "variable": "Manganeso",
+      "shap_abs_medio": 0.3201795220375061,
+      "shap_medio": 0.01610398292541504,
+      "ranking": 1
+    },
+    {
+      "variable": "Antimonio",
+      "shap_abs_medio": 0.22670158743858337,
+      "shap_medio": -0.011706328019499779,
+      "ranking": 2
+    },
+    {
+      "variable": "Hierro",
+      "shap_abs_medio": 0.19625504314899445,
+      "shap_medio": 0.00023472827160730958,
+      "ranking": 3
+    },
+    {
+      "variable": "COORD_NORTE",
+      "shap_abs_medio": 0.12199267745018005,
+      "shap_medio": -0.0036515456158667803,
+      "ranking": 4
+    },
+    {
+      "variable": "Talio",
+      "shap_abs_medio": 0.1190667599439621,
+      "shap_medio": -0.011389415711164474,
+      "ranking": 5
+    }
+  ],
+  "muestras_criticas": [
+    {
+      "id_muestra": "0025-6-2022-103|ESP-SED-3|2022-06-14",
+      "shap_total_abs": 4.197038650512695,
+      "figura": "19_shap_waterfall_regresion_pli_1.png"
+    },
+    {
+      "id_muestra": "0011-6-2023-103|ESP-SED-6|2023-06-22",
+      "shap_total_abs": 3.9765591621398926,
+      "figura": "19_shap_waterfall_regresion_pli_2.png"
+    },
+    {
+      "id_muestra": "0011-6-2023-103|ESP-SED-2|2023-06-22",
+      "shap_total_abs": 3.912668466567993,
+      "figura": "19_shap_waterfall_regresion_pli_3.png"
+    }
+  ],
+  "concordancia_top10_shap_vs_permutacion": 9
+}

@@ -99,11 +99,15 @@ def limpiar_largo(df: pd.DataFrame) -> tuple[pd.DataFrame, Bitacora]:
     df = extraer_ubicacion(df)
     df = _parsear_fecha(df)
     df["PUNTO_NORMALIZADO"] = df["PUNTO_MUESTREO"].map(normalizar_punto)
-    df["GRID_5KM"] = (
-        (pd.to_numeric(df["COORD_ESTE"], errors="coerce") // 5000).astype("Int64").astype(str)
-        + "_"
-        + (pd.to_numeric(df["COORD_NORTE"], errors="coerce") // 5000).astype("Int64").astype(str)
-    )
+    este5 = (pd.to_numeric(df["COORD_ESTE"], errors="coerce") // 5000).astype("Int64").astype(str)
+    norte5 = (pd.to_numeric(df["COORD_NORTE"], errors="coerce") // 5000).astype("Int64").astype(str)
+    if cfg.GRID_CON_ZONA:
+        # El Perú abarca las zonas UTM 17S, 18S y 19S. Sin la zona, dos celdas
+        # de 5 km con el mismo este/norte en zonas distintas colisionarían.
+        zona = pd.to_numeric(df["TXZONA"], errors="coerce").astype("Int64").astype(str)
+        df["GRID_5KM"] = zona + "_" + este5 + "_" + norte5
+    else:
+        df["GRID_5KM"] = este5 + "_" + norte5
 
     # --- R3: censura ------------------------------------------------------
     signo = df["SIGNO_PARAMETRO"].astype(str).str.strip()
@@ -185,13 +189,18 @@ def limpiar_largo(df: pd.DataFrame) -> tuple[pd.DataFrame, Bitacora]:
     # --- R9: coordenadas --------------------------------------------------
     este = pd.to_numeric(agg["COORD_ESTE"], errors="coerce")
     norte = pd.to_numeric(agg["COORD_NORTE"], errors="coerce")
+    zona = pd.to_numeric(agg["TXZONA"], errors="coerce")
     dentro = (
         este.between(*cfg.UTM_BBOX["este"]) & norte.between(*cfg.UTM_BBOX["norte"])
     )
-    agg["coord_valida"] = dentro.fillna(False)
+    zona_valida = zona.isin(cfg.ZONAS_UTM)
+    agg["coord_valida"] = (dentro & zona_valida).fillna(False)
     n_invalidas = int((~agg["coord_valida"]).sum())
     if n_invalidas:
-        LOG.warning("R9 %d registros con coordenadas fuera de la caja UTM de Moquegua", n_invalidas)
+        LOG.warning(
+            "R9 %d registros con coordenadas fuera de la caja UTM de %s o con zona no esperada %s",
+            n_invalidas, cfg.ALCANCE_SPEC["nombre"], cfg.ZONAS_UTM,
+        )
 
     agg = agg.sort_values(["id_muestra", "parametro_estandar"]).reset_index(drop=True)
     return agg, bit

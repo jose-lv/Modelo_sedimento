@@ -32,6 +32,99 @@ for _d in (DATA_RAW, DATA_INTERIM, DATA_PROCESSED, CONFIG_DIR, FIGURES, TABLES, 
 RAW_CSV = Path(os.environ.get("OEFA_CSV", DATA_RAW / "Monitoreos_SEDIMENTO.csv"))
 
 # --------------------------------------------------------------------------
+# Alcance del análisis: Moquegua (MVP original) o todo el Perú
+# --------------------------------------------------------------------------
+#: Cada alcance define el filtro departamental, la caja UTM de validación, las
+#: zonas UTM esperadas y el subdirectorio donde se guardan sus artefactos.
+#: Moquegua conserva las rutas históricas; Perú escribe en subcarpetas ``peru``
+#: para no sobrescribir nada del MVP original.
+ALCANCES = {
+    "moquegua": {
+        "nombre": "Moquegua",
+        "titulo": "Moquegua",
+        "departamento": "MOQUEGUA",
+        "filtrar_departamento": True,
+        "utm_bbox": {"este": (200_000, 450_000), "norte": (8_000_000, 8_300_000)},
+        "zonas_utm": [19],
+        "grid_con_zona": False,
+        "columna_territorio": "DISTRITO",
+        "utm_etiqueta": "UTM 19S",
+        "subdir": None,
+    },
+    "peru": {
+        "nombre": "Perú",
+        "titulo": "Perú",
+        "departamento": None,
+        "filtrar_departamento": False,
+        # Caja amplia: el Perú continental abarca latitudes ~0–18.5° S y
+        # longitudes ~81–69° O, en las zonas UTM 17S, 18S y 19S.
+        "utm_bbox": {"este": (100_000, 900_000), "norte": (0, 10_000_000)},
+        "zonas_utm": [17, 18, 19],
+        "grid_con_zona": True,
+        "columna_territorio": "DEPARTAMENTO",
+        "utm_etiqueta": "UTM 17S/18S/19S",
+        "subdir": "peru",
+    },
+}
+
+ALCANCE = "moquegua"
+
+#: Metadatos del alcance activo (se completan con ``configurar_alcance``).
+ALCANCE_SPEC = dict(ALCANCES[ALCANCE])
+
+
+def configurar_alcance(alcance: str = "moquegua") -> dict:
+    """
+    Activa un alcance y reasigna las rutas de salida de forma consistente.
+
+    Se llama al inicio de ``run_pipeline.py``. Como todos los módulos leen
+    ``cfg.DATA_PROCESSED``, ``cfg.TABLES``, etc. en tiempo de ejecución, basta
+    con reasignar los globales para que todo el pipeline escriba en el lugar
+    correcto sin duplicar código.
+    """
+    global ALCANCE, ALCANCE_SPEC, DEPARTAMENTO_OBJETIVO, UTM_BBOX, ZONAS_UTM
+    global GRID_CON_ZONA, DATA_INTERIM, DATA_PROCESSED, CONFIG_DIR, REPORTS
+    global FIGURES, TABLES, LOGS, MODELS_DIR
+
+    clave = (alcance or "moquegua").strip().lower()
+    if clave not in ALCANCES:
+        raise ValueError(
+            f"Alcance desconocido: {alcance!r}. Opciones: {sorted(ALCANCES)}"
+        )
+
+    spec = ALCANCES[clave]
+    ALCANCE = clave
+    ALCANCE_SPEC = dict(spec)
+    DEPARTAMENTO_OBJETIVO = spec["departamento"]
+    UTM_BBOX = dict(spec["utm_bbox"])
+    ZONAS_UTM = list(spec["zonas_utm"])
+    GRID_CON_ZONA = bool(spec["grid_con_zona"])
+
+    sub = spec["subdir"]
+    if sub:
+        DATA_INTERIM = ROOT / "data" / "interim" / sub
+        DATA_PROCESSED = ROOT / "data" / "processed" / sub
+        CONFIG_DIR = ROOT / "config" / sub
+        REPORTS = ROOT / "reports" / sub
+        MODELS_DIR = ROOT / "models" / sub
+    else:
+        DATA_INTERIM = ROOT / "data" / "interim"
+        DATA_PROCESSED = ROOT / "data" / "processed"
+        CONFIG_DIR = ROOT / "config"
+        REPORTS = ROOT / "reports"
+        MODELS_DIR = ROOT / "models"
+
+    FIGURES = REPORTS / "figures"
+    TABLES = REPORTS / "tables"
+    LOGS = REPORTS / "logs"
+
+    for _d in (DATA_INTERIM, DATA_PROCESSED, CONFIG_DIR, FIGURES, TABLES, LOGS, MODELS_DIR):
+        _d.mkdir(parents=True, exist_ok=True)
+
+    return spec
+
+
+# --------------------------------------------------------------------------
 # Reproducibilidad
 # --------------------------------------------------------------------------
 SEED = 42
@@ -42,12 +135,18 @@ N_BOOTSTRAP = 1000
 # --------------------------------------------------------------------------
 # Filtros de dominio
 # --------------------------------------------------------------------------
-DEPARTAMENTO_OBJETIVO = "MOQUEGUA"
+#: Filtros de dominio del alcance activo (Moquegua por defecto).
+DEPARTAMENTO_OBJETIVO = ALCANCE_SPEC["departamento"]
 MATRIZ_OBJETIVO = "Sedimento"
 
-#: Caja envolvente aproximada de Moquegua en UTM 19S. Se usa para validar
+#: Caja envolvente aproximada en UTM del alcance activo. Se usa para validar
 #: coordenadas; los registros fuera de rango se marcan, no se eliminan.
-UTM_BBOX = {"este": (200_000, 450_000), "norte": (8_000_000, 8_300_000)}
+UTM_BBOX = dict(ALCANCE_SPEC["utm_bbox"])
+#: Zonas UTM que cubre el alcance (Perú usa 17, 18 y 19).
+ZONAS_UTM = list(ALCANCE_SPEC["zonas_utm"])
+#: Si es True, ``GRID_5KM`` incluye la zona UTM (``18_74_1633``) para evitar
+#: colisiones entre celdas de zonas distintas.
+GRID_CON_ZONA = bool(ALCANCE_SPEC["grid_con_zona"])
 
 # --------------------------------------------------------------------------
 # Calidad de datos

@@ -157,8 +157,8 @@ def mapa_puntos(riesgo: pd.DataFrame, variable: str = "PLI", nombre: str = "07_m
                         cmap="viridis", s=42, edgecolor="k", linewidth=0.3)
         fig.colorbar(sc, ax=ax, shrink=0.75, label=variable)
     ax.set_aspect("equal")
-    ax.set_xlabel("Este (km, UTM 19S)")
-    ax.set_ylabel("Norte (km, UTM 19S)")
+    ax.set_xlabel(f"Este (km, {cfg.ALCANCE_SPEC.get('utm_etiqueta', 'UTM 19S')})")
+    ax.set_ylabel(f"Norte (km, {cfg.ALCANCE_SPEC.get('utm_etiqueta', 'UTM 19S')})")
     ax.set_title(titulo or f"Distribución espacial de {variable} ({len(d)} muestras)")
     return guardar_figura(fig, nombre)
 
@@ -176,8 +176,8 @@ def mapa_anomalias(riesgo: pd.DataFrame, patrones: pd.DataFrame):
     ax.scatter(anom["COORD_ESTE"] / 1000, anom["COORD_NORTE"] / 1000, s=70, c="#d7191c", marker="^",
                label=f"Anomalía (n={len(anom)})", edgecolor="k", linewidth=0.4)
     ax.set_aspect("equal")
-    ax.set_xlabel("Este (km, UTM 19S)")
-    ax.set_ylabel("Norte (km, UTM 19S)")
+    ax.set_xlabel(f"Este (km, {cfg.ALCANCE_SPEC.get('utm_etiqueta', 'UTM 19S')})")
+    ax.set_ylabel(f"Norte (km, {cfg.ALCANCE_SPEC.get('utm_etiqueta', 'UTM 19S')})")
     ax.set_title("Focos anómalos (Isolation Forest, percentil 95)")
     ax.legend(fontsize=8)
     return guardar_figura(fig, "08_mapa_anomalias")
@@ -198,8 +198,8 @@ def mapa_nivel(riesgo: pd.DataFrame, nombre: str = "07_mapa_nivel_riesgo"):
         ax.scatter(sub["COORD_ESTE"] / 1000, sub["COORD_NORTE"] / 1000, s=42, c=colores[nivel],
                    edgecolor="k", linewidth=0.3, label=f"{nivel} (n={len(sub)})")
     ax.set_aspect("equal")
-    ax.set_xlabel("Este (km, UTM 19S)")
-    ax.set_ylabel("Norte (km, UTM 19S)")
+    ax.set_xlabel(f"Este (km, {cfg.ALCANCE_SPEC.get('utm_etiqueta', 'UTM 19S')})")
+    ax.set_ylabel(f"Norte (km, {cfg.ALCANCE_SPEC.get('utm_etiqueta', 'UTM 19S')})")
     ax.set_title("Nivel de riesgo por excedencia de guías CCME")
     ax.legend(fontsize=8, loc="best")
     return guardar_figura(fig, nombre)

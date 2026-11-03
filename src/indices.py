@@ -96,11 +96,15 @@ def cargar_guias_ccme() -> pd.DataFrame:
     """
     ruta_ccme = _buscar_csv_ccme()
     if ruta_ccme is None:
-        ruta_config = cfg.CONFIG_DIR / "guias_calidad.csv"
-        if ruta_config.exists():
-            LOG.info("CSV CCME no encontrado; se usan las guías versionadas en %s", ruta_config.name)
+        candidatas = [
+            cfg.CONFIG_DIR / "guias_calidad.csv",
+            cfg.ROOT / "config" / "guias_calidad.csv",
+        ]
+        ruta_config = next((p for p in candidatas if p.exists()), None)
+        if ruta_config is not None:
+            LOG.info("CSV CCME no encontrado; se usan las guías versionadas en %s", ruta_config)
             return leer_csv(ruta_config)
-        LOG.warning("No se encontró el CSV de guías CCME ni %s; se usará solo el complemento", ruta_config)
+        LOG.warning("No se encontró el CSV de guías CCME ni %s; se usará solo el complemento", candidatas[0])
         crudo = pd.DataFrame(columns=["Chemical", "Groups", "FW_ISQG", "FW_PEL"])
     else:
         crudo = pd.read_csv(ruta_ccme, encoding="utf-8", skiprows=[1])

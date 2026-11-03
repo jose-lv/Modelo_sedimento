@@ -25,15 +25,23 @@ import sklearn
 
 from src import config as cfg
 from src import clean, eda, explain, features, indices, load, models, parametros, patterns, report
-from src.utils import LOG, guardar_csv, guardar_json, paso, sha256_archivo
+from src.utils import LOG, actualizar_archivo_log, guardar_csv, guardar_json, paso, sha256_archivo
 
 
 def parsear_argumentos():
-    p = argparse.ArgumentParser(description="MVP sedimentos Moquegua (OEFA)")
+    p = argparse.ArgumentParser(description="MVP sedimentos (OEFA): Moquegua o Perú")
+    p.add_argument(
+        "--alcance", choices=sorted(cfg.ALCANCES), default="moquegua",
+        help="moquegua (MVP original) o peru (todas las muestras de sedimento)",
+    )
     p.add_argument("--sin-cache", action="store_true", help="ignora la caché del CSV crudo")
     p.add_argument("--sin-tunear", action="store_true", help="omite RandomizedSearchCV")
     p.add_argument("--sin-patrones", action="store_true", help="omite clustering/anomalías")
     p.add_argument("--solo-datos", action="store_true", help="solo carga, limpieza e índices")
+    p.add_argument(
+        "--solo-mapa", action="store_true",
+        help="regenera el mapa y el envoltorio desde los artefactos existentes",
+    )
     return p.parse_args()
 
 
@@ -48,18 +56,50 @@ def _tabla_modelo(resumen: pd.DataFrame, tipo: str) -> pd.DataFrame:
     return resumen[cols].round(3)
 
 
+def _solo_mapa() -> int:
+    """Regenera el mapa individual y el combinado sin reentrenar."""
+    ruta_riesgo = cfg.DATA_PROCESSED / "dataset_riesgo.csv"
+    if not ruta_riesgo.exists():
+        LOG.error("No existe %s; ejecute primero el pipeline de %s",
+                  ruta_riesgo, cfg.ALCANCE_SPEC["nombre"])
+        return 1
+    riesgo = pd.read_csv(ruta_riesgo, encoding="utf-8-sig")
+    ruta_patrones = cfg.DATA_PROCESSED / "patrones.csv"
+    patrones = (
+        pd.read_csv(ruta_patrones, encoding="utf-8-sig")
+        if ruta_patrones.exists() else None
+    )
+    if cfg.ALCANCE == "peru":
+        ruta_mapa = cfg.REPORTS / "mapa_focos.html"
+        volver = "../mapa_focos.html"
+    else:
+        ruta_mapa = cfg.REPORTS / "mapa_focos_moquegua.html"
+        volver = "mapa_focos.html"
+    report.mapa_folium(riesgo, patrones, ruta=ruta_mapa, volver_href=volver)
+    report.mapa_combinado()
+    LOG.info("Mapa regenerado para %s", cfg.ALCANCE_SPEC["nombre"])
+    return 0
+
+
 def main() -> int:
     args = parsear_argumentos()
+    cfg.configurar_alcance(args.alcance)
+    actualizar_archivo_log()
     t0 = time.perf_counter()
     LOG.info("=" * 78)
-    LOG.info("MVP – Modelo de ML para contaminación de sedimentos en Moquegua")
+    LOG.info("MVP – Modelo de ML para contaminación de sedimentos en %s",
+             cfg.ALCANCE_SPEC["nombre"])
     LOG.info("=" * 78)
+
+    if args.solo_mapa:
+        return _solo_mapa()
 
     # ------------------------------------------------------------------
     # 0. Reproducibilidad
     # ------------------------------------------------------------------
     guardar_json({
         "fecha_ejecucion": pd.Timestamp.now().isoformat(),
+        "alcance": cfg.ALCANCE,
         "python": sys.version,
         "plataforma": platform.platform(),
         "pandas": pd.__version__,
@@ -76,13 +116,14 @@ def main() -> int:
         "cobertura_min_modelo": cfg.COBERTURA_MIN_MODELO,
         "cobertura_min_analisis": cfg.COBERTURA_MIN_ANALISIS,
         "anio_corte_temporal": cfg.ANIO_CORTE_TEMPORAL,
+        "zonas_utm": cfg.ZONAS_UTM,
         "argumentos": vars(args),
     }, cfg.CONFIG_DIR / "run_config.json")
 
     # ------------------------------------------------------------------
     # 1. Carga y filtro (RF-01, RF-02)
     # ------------------------------------------------------------------
-    with paso("1. Carga y filtro a Moquegua"):
+    with paso(f"1. Carga y filtro – {cfg.ALCANCE_SPEC['nombre']}"):
         crudo = load.cargar_crudo(usar_cache=not args.sin_cache)
         parametros.generar_tabla_parametros(crudo)
 
@@ -177,7 +218,19 @@ def main() -> int:
         zonas = report.zonas_criticas(riesgo, top=15)
         if not zonas.empty:
             guardar_csv(zonas, cfg.TABLES / "zonas_criticas.csv")
-        report.mapa_folium(riesgo, resultado_patrones, predicciones)
+        if cfg.ALCANCE == "peru":
+            ruta_mapa = cfg.REPORTS / "mapa_focos.html"
+            volver = "../mapa_focos.html"
+        else:
+            ruta_mapa = cfg.REPORTS / "mapa_focos_moquegua.html"
+            volver = "mapa_focos.html"
+        report.mapa_folium(
+            riesgo, resultado_patrones, predicciones,
+            ruta=ruta_mapa, volver_href=volver,
+        )
+        # El envoltorio combinado solo tiene sentido cuando ambos alcances
+        # ya generaron su mapa individual; si falta uno, se deja el aviso.
+        report.mapa_combinado()
         final = report.exportar_dataset_final(
             riesgo, resultado_patrones, predicciones
         )
@@ -197,7 +250,7 @@ def main() -> int:
                 len(r["resumen"]) >= 3 for r in resultados_modelos.values()
             ),
             "shap": (cfg.TABLES / f"shap_importancia_{tarea_principal}.csv").exists(),
-            "mapa": (cfg.REPORTS / "mapa_focos.html").exists(),
+            "mapa": (cfg.ROOT / "reports" / "mapa_focos.html").exists(),
             "tablero": (cfg.ROOT / "app" / "streamlit_app.py").exists(),
             "readme": (cfg.ROOT / "README.md").exists(),
         }

@@ -1,13 +1,19 @@
 """
-Genera una versión HTML autocontenida de ``reports/INFORME_PROYECTO.md``.
+Genera una versión HTML autocontenida de un informe Markdown.
 
 - Renderiza Markdown con mistune (tablas incluidas).
 - Convierte las imágenes de ``figures/`` a data URI para que el HTML se pueda
   mover o imprimir sin depender de archivos externos.
 - Añade ids a los encabezados para que funcionen los enlaces del índice.
+
+Uso:
+    python reports/build_informe_html.py
+    python reports/build_informe_html.py --md reports/peru/INFORME_PROYECTO.md \
+        --html reports/peru/INFORME_PROYECTO.html --titulo "Perú"
 """
 from __future__ import annotations
 
+import argparse
 import base64
 import re
 from pathlib import Path
@@ -37,9 +43,11 @@ def agregar_ids(html: str) -> str:
     return re.sub(r"<h([23])>(.*?)</h\1>", repl, html, flags=re.S)
 
 
-def incrustar_imagenes(html: str) -> str:
+def incrustar_imagenes(html: str, base: Path | None = None) -> str:
+    base = base or ROOT
+
     def repl(match: re.Match) -> str:
-        ruta = ROOT / match.group(1)
+        ruta = base / match.group(1)
         if not ruta.exists():
             return match.group(0)
         datos = base64.b64encode(ruta.read_bytes()).decode("ascii")
@@ -57,19 +65,25 @@ def decodificar_enlaces(html: str) -> str:
     )
 
 
-def main() -> None:
-    texto = MD.read_text(encoding="utf-8")
+def build(md: str | Path = MD, html: str | Path = HTML,
+          titulo: str = "Moquegua") -> Path:
+    """Renderiza ``md`` en un HTML autocontenido y devuelve la ruta escrita."""
+    md = Path(md)
+    html = Path(html)
+    base = md.parent
+
+    texto = md.read_text(encoding="utf-8")
     cuerpo = mistune.create_markdown(plugins=["table"])(texto)
     cuerpo = agregar_ids(cuerpo)
-    cuerpo = incrustar_imagenes(cuerpo)
+    cuerpo = incrustar_imagenes(cuerpo, base=base)
     cuerpo = decodificar_enlaces(cuerpo)
 
-    html = f"""<!doctype html>
+    html_doc = f"""<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Informe del proyecto · Sedimentos de Moquegua</title>
+<title>Informe del proyecto · Sedimentos de {titulo}</title>
 <style>
   :root {{
     --tinta: #17212b;
@@ -151,7 +165,6 @@ def main() -> None:
   }}
   th {{ background: #e8f1f6; text-align: left; color: #0e344a; }}
   tr:nth-child(even) td {{ background: #fafcfd; }}
-  td:has(+ td), th:has(+ td) {{ }}
   img {{
     display: block;
     max-width: 100%;
@@ -202,9 +215,20 @@ def main() -> None:
 </body>
 </html>
 """
-    HTML.write_text(html, encoding="utf-8")
-    print(f"HTML generado: {HTML}")
-    print(f"Tamaño: {HTML.stat().st_size / 1024 / 1024:.2f} MB")
+    html.parent.mkdir(parents=True, exist_ok=True)
+    html.write_text(html_doc, encoding="utf-8")
+    print(f"HTML generado: {html}")
+    print(f"Tamaño: {html.stat().st_size / 1024 / 1024:.2f} MB")
+    return html
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description="Markdown → HTML autocontenido")
+    p.add_argument("--md", default=str(MD), help="ruta del Markdown de entrada")
+    p.add_argument("--html", default=str(HTML), help="ruta del HTML de salida")
+    p.add_argument("--titulo", default="Moquegua", help="nombre del alcance")
+    args = p.parse_args()
+    build(args.md, args.html, args.titulo)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,8 @@
+﻿regla,filas_antes,filas_despues,filas_eliminadas,pct_eliminado,motivo
+R1 Consolidar columnas de valor,257092,257092,0,0.0,Una sola columna 'valor' por registro
+R4 Descartar valor no numérico,257092,256926,166,0.065,"Texto, celdas vacías o '-' en todas las columnas de valor"
+R5 Descartar placeholders (0 sin unidad ni signo),256926,232530,24396,9.495,Filas espejo del OEFA: 0.0 sin unidad ni signo que duplican la medición real
+R6 Excluir ensayos de lixiviación (mg/L),232530,218138,14392,6.189,Otra matriz de exposición: no comparable con mg/kg de sedimento
+R7a Excluir unidad no convertible,218138,218052,86,0.039,"Unidades como 'g', 'sin unidad' o de campo en concentraciones"
+R7b Excluir concentraciones negativas,218052,218052,0,0.0,Físicamente imposibles; los negativos de ABA (NNP/RNP) se conservan
+"R8 Consolidar duplicados (muestra, parámetro)",218052,217828,224,0.103,Se conserva la mediana; 33 pares tenían valores distintos

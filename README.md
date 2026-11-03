@@ -165,13 +165,18 @@ absoluta pequeña puede producir un CF alto. Por eso el **ranking de puntos, las
 zonas críticas y el mapa** usan `metal_dominante_normativo`; el CF se mantiene
 como indicador de enriquecimiento relativo.
 
-### 3.8 Mapa interactivo con capas
+### 3.8 Mapas interactivos: Moquegua y Perú
 
-`reports/mapa_focos.html` es un archivo autocontenido (Folium + Leaflet) que se
-abre en cualquier navegador. El mapa base es el lienzo claro de Esri con
-etiquetas de referencia; se evita OpenStreetMap porque bloquea sus teselas
-cuando el HTML se abre con `file://`. El panel superior derecho permite cambiar
-la variable que colorea los puntos:
+`reports/mapa_focos.html` es un **envoltorio** con un botón para alternar entre
+el mapa de Moquegua y el de todo el Perú. Cada alcance conserva su mapa
+individual, autocontenido (Folium + Leaflet), con todos sus controles:
+
+- `reports/mapa_focos_moquegua.html` — MVP original.
+- `reports/peru/mapa_focos.html` — las 23 regiones del OEFA.
+
+El mapa base es el lienzo claro de Esri con etiquetas de referencia; se evita
+OpenStreetMap porque bloquea sus teselas cuando el HTML se abre con `file://`.
+El panel superior derecho permite cambiar la variable que colorea los puntos:
 
 | Grupo | Capas |
 |---|---|
@@ -181,6 +186,13 @@ la variable que colorea los puntos:
 
 Decisiones de lectura:
 
+- **Un solo conjunto de marcadores.** El mapa pinta los puntos una vez y los
+  recolorea desde JavaScript. Antes se duplicaban siete capas con popups; con
+  el Perú completo eso habría producido un archivo de decenas de MB. Ahora el
+  mapa nacional pesa unos pocos MB y sigue mostrando los siete modos.
+- **Coordenadas por zona UTM.** El Perú abarca las zonas 17S, 18S y 19S. Cada
+  fila se proyecta con su propio `TXZONA`; usar una sola zona modal desplazaría
+  cientos de kilómetros los puntos de las otras zonas.
 - **Clusters ≠ riesgo.** La paleta de clusters es distinta de la escala CCME y
   la leyenda lo advierte: un cluster describe una firma química (p. ej.
   Sb–Pb–As–Mo), no un nivel de peligro.
@@ -188,12 +200,14 @@ Decisiones de lectura:
   (OOF) se usa esa predicción; si el archivo OOF no está disponible, se usa la
   del modelo final y el popup indica `modelo final (in-sample)`. El PLI OOF se
   convierte de `log1p` con `expm1` antes de mapearlo.
-- **Anomalías.** La casilla superpone 20 anillos negros discontinuos
+- **Anomalías.** La casilla superpone anillos negros discontinuos
   (Isolation Forest, percentil 95). Una anomalía química no equivale a riesgo
   alto; puede ser un valor atípico de un metal no normado.
-- **Celdas de 5 × 5 km.** Se pueden mostrar las 15 celdas críticas o las 57
-  celdas con datos. La geometría se reconstruye con las cuatro esquinas UTM de
-  `GRID_5KM` y se reproyecta a lat/lon, no como un rectángulo aproximado.
+- **Celdas de 5 × 5 km.** Se pueden mostrar las 15 celdas críticas o todas las
+  celdas con datos. En el Perú el código incluye la zona UTM
+  (`18_74_1633`) para que dos celdas de zonas distintas no colisionen; la
+  geometría se reconstruye con las cuatro esquinas UTM y se reproyecta a
+  lat/lon, no como un rectángulo aproximado.
 - **Trazabilidad.** El popup muestra muestra, distrito, fecha, nivel CCME, PLI,
   RI, metales sobre PEL/ISQG, metal dominante normativo, metal enriquecido por
   CF, clusters, anomalía, predicciones y la fuente de cada predicción.
@@ -201,6 +215,23 @@ Decisiones de lectura:
 El tablero de Streamlit mantiene la vista simple por riesgo normativo y el
 mismo popup enriquecido; el botón de descarga entrega el HTML completo con
 todas las capas.
+
+### 3.9 ¿Con qué CSV se entrenan los modelos?
+
+El modelo **no** se entrena directamente con el CSV crudo del OEFA. La cadena es:
+
+| Archivo | Papel |
+|---|---|
+| `data/raw/Monitoreos_SEDIMENTO.csv` | Registro crudo del OEFA (no se modifica). |
+| `data/processed/dataset_ancho.csv` | Una fila por muestra, parámetros homologados (sin índices). |
+| **`data/processed/dataset_riesgo.csv`** | **Insumo del modelado**: muestra + índices + nivel de riesgo + features. |
+| `data/processed/dataset_final.csv` | `dataset_riesgo` + clusters + predicciones; es el que consume el tablero. |
+
+En el código, `features.construir_matriz(riesgo, tarea, cobertura)` toma
+`dataset_riesgo` (en memoria) y construye `X`/`y`; `models.entrenar_tarea`
+entrena con esa matriz. Para el alcance Perú, el insumo equivalente es
+`data/processed/peru/dataset_riesgo.csv` y el producto final es
+`data/processed/peru/dataset_final.csv`.
 
 ---
 
@@ -216,11 +247,13 @@ pmv/
 │   └── run_config.json        # semillas, versiones, sha256 del CSV
 ├── data/
 │   ├── raw/                   # CSV original del OEFA (no se modifica)
-│   ├── interim/               # caché de la carga filtrada
-│   └── processed/             # dataset_ancho, dataset_riesgo, patrones, predicciones
+│   ├── interim/               # caché de la carga filtrada (Moquegua)
+│   ├── interim/peru/          # caché de la carga nacional
+│   ├── processed/             # dataset_ancho, dataset_riesgo, patrones, predicciones
+│   └── processed/peru/        # los mismos artefactos para el Perú completo
 ├── src/
-│   ├── config.py              # decisiones centrales y rutas
-│   ├── load.py                # carga + filtro Moquegua
+│   ├── config.py              # decisiones centrales, rutas y alcances
+│   ├── load.py                # carga + filtro departamental opcional
 │   ├── parametros.py          # homologación de nombres
 │   ├── clean.py               # reglas R1–R10 con bitácora
 │   ├── features.py            # cobertura, derivadas, matriz anti-fuga
@@ -230,17 +263,20 @@ pmv/
 │   ├── explain.py             # SHAP + permutación
 │   ├── plots.py               # todas las figuras
 │   ├── eda.py                 # tablas y figuras exploratorias
-│   ├── report.py              # mapa folium, ranking, resumen, checklist
+│   ├── report.py              # mapas, ranking, resumen, checklist
 │   └── utils.py               # logging, guardado, hashing
 ├── app/streamlit_app.py       # tablero (5 pantallas)
 ├── notebooks/                 # 01–05, narrativa de la tesis
-├── tests/                     # anti-fuga e índices
+├── tests/                     # anti-fuga, índices y mapa
 └── reports/
-    ├── figures/               # PNG para el documento
-    ├── tables/                # CSV/JSON con todas las métricas
+    ├── figures/               # PNG del alcance Moquegua
+    ├── tables/                # CSV/JSON del alcance Moquegua
     ├── logs/                  # bitácoras de ejecución
-    ├── mapa_focos.html        # mapa interactivo con capas y predicciones
-    └── RESUMEN_MVP.md         # resumen autogenerado con cifras
+    ├── mapa_focos.html        # envoltorio con el botón Moquegua / Perú
+    ├── mapa_focos_moquegua.html
+    ├── RESUMEN_MVP.md
+    ├── INFORME_PROYECTO.md|html
+    └── peru/                  # figuras, tablas, mapa e informe del Perú
 ```
 
 ---
@@ -253,16 +289,27 @@ python -m venv .venv
 .venv\Scripts\activate          # Windows
 pip install -r requirements.txt
 
-# 2. Pipeline completo (datos → EDA → patrones → modelos → SHAP → mapa)
+# 2. Pipeline completo de Moquegua (datos → EDA → patrones → modelos → SHAP → mapa)
 python run_pipeline.py
 
-# 3. Solo la etapa de datos (rápido, sin modelos)
-python run_pipeline.py --solo-datos
+# 3. Pipeline completo de todo el Perú (artefactos en subcarpetas peru/)
+python run_pipeline.py --alcance peru
 
-# 4. Tablero
+# 4. Solo la etapa de datos (rápido, sin modelos)
+python run_pipeline.py --solo-datos
+python run_pipeline.py --alcance peru --solo-datos
+
+# 5. Regenerar solo los mapas desde artefactos existentes
+python run_pipeline.py --solo-mapa
+python run_pipeline.py --alcance peru --solo-mapa
+
+# 6. Informe nacional (Markdown + HTML autocontenido)
+python reports/build_informe_peru.py
+
+# 7. Tablero
 streamlit run app/streamlit_app.py
 
-# 5. Pruebas
+# 8. Pruebas
 python -m pytest -q
 ```
 
@@ -270,10 +317,17 @@ python -m pytest -q
 
 | Flag | Efecto |
 |---|---|
+| `--alcance {moquegua,peru}` | elige el alcance; por defecto `moquegua` |
 | `--sin-cache` | ignora la caché intermedia y relee el CSV crudo |
 | `--sin-tunear` | omite `RandomizedSearchCV` (más rápido, métricas iguales) |
 | `--sin-patrones` | omite clustering y anomalías |
 | `--solo-datos` | se detiene antes del modelado |
+| `--solo-mapa` | regenera mapa individual y envoltorio desde artefactos |
+
+**Alcance Perú.** No aplica filtro departamental: conserva todas las muestras
+de la matriz `Sedimento`. Usa un fondo geoquímico nacional (P25 de todo el
+país), coordenadas por zona UTM (17S/18S/19S) y celdas de 5 × 5 km con la zona
+en el identificador. No sobrescribe ningún artefacto de Moquegua.
 
 **Ruta del CSV.** Por defecto `data/raw/Monitoreos_SEDIMENTO.csv`; se puede
 sobreescribir con la variable de entorno `OEFA_CSV`.

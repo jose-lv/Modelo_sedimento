@@ -7,6 +7,13 @@ Fuente de datos: Registro de Monitoreos Ambientales del OEFA, matriz sedimento
 Periodo analizado: 2013–2026  
 Muestras: 394 · Puntos de muestreo: 193 · Distritos: 7
 
+> **Alcance nacional disponible:** este informe documenta el MVP de Moquegua.
+> El mismo método aplicado a todas las muestras de sedimento del OEFA se
+> presenta en [`reports/peru/INFORME_PROYECTO.html`](peru/INFORME_PROYECTO.html)
+> (versión Markdown: [`peru/INFORME_PROYECTO.md`](peru/INFORME_PROYECTO.md)).
+> Los mapas de ambos alcances se alternan en
+> [`reports/mapa_focos.html`](mapa_focos.html).
+
 ---
 
 ## Contenido

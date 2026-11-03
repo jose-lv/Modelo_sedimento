@@ -1,0 +1,4 @@
+﻿cluster,n_muestras,elementos_dominantes,z_max,elementos_depletados,z_min,mediana_global_mg_kg
+0,4171,"Vanadio, Titanio, Sodio, Aluminio",0.29,"Plata, Plomo, Cadmio",-0.42,13.037500000000001
+1,765,"Antimonio, Estaño, Mercurio, Molibdeno",-0.1,"Magnesio, Potasio, Calcio",-1.75,5.21
+2,1449,"Plomo, Zinc, Cadmio, Plata",1.31,"Titanio, Vanadio, Sodio",-0.26,45.525

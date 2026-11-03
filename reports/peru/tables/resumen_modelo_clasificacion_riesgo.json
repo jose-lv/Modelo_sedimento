@@ -1,0 +1,120 @@
+{
+  "tarea": "clasificacion_riesgo",
+  "descripcion": "La muestra supera el PEL (nivel de efecto probable, CCME) de al menos un metal del índice; mismas entradas sin fuga",
+  "target": "excede_pel",
+  "mejor_modelo": "RandomForest",
+  "metrica_principal": "roc_auc_media",
+  "n_muestras": 5732,
+  "n_features": 54,
+  "n_grupos": 2816,
+  "resumen_cv": [
+    {
+      "modelo": "RandomForest",
+      "n_evaluaciones": 25,
+      "f1_media": 0.9360988021865855,
+      "f1_sd": 0.007942488846998302,
+      "roc_auc_media": 0.9777920491429761,
+      "roc_auc_sd": 0.003975465949917455,
+      "pr_auc_media": 0.9844486821435132,
+      "pr_auc_sd": 0.0034384493911540515,
+      "balanced_accuracy_media": 0.9215239369147753,
+      "balanced_accuracy_sd": 0.010183030116172841
+    },
+    {
+      "modelo": "XGBoost",
+      "n_evaluaciones": 25,
+      "f1_media": 0.934848368445749,
+      "f1_sd": 0.0071365146846690325,
+      "roc_auc_media": 0.9749479850928526,
+      "roc_auc_sd": 0.004052363601018117,
+      "pr_auc_media": 0.9824332072720467,
+      "pr_auc_sd": 0.0031310262044076196,
+      "balanced_accuracy_media": 0.9225212560102453,
+      "balanced_accuracy_sd": 0.009120239272978947
+    },
+    {
+      "modelo": "Regresión logística",
+      "n_evaluaciones": 25,
+      "f1_media": 0.8895919200674751,
+      "f1_sd": 0.0073879842455222364,
+      "roc_auc_media": 0.9424977932858488,
+      "roc_auc_sd": 0.006318036491672341,
+      "pr_auc_media": 0.955588905718944,
+      "pr_auc_sd": 0.005839346742429473,
+      "balanced_accuracy_media": 0.8752319798771184,
+      "balanced_accuracy_sd": 0.009055427031297107
+    },
+    {
+      "modelo": "Prior (baseline)",
+      "n_evaluaciones": 25,
+      "f1_media": 0.7283416558209393,
+      "f1_sd": 0.00014272166147351526,
+      "roc_auc_media": 0.5,
+      "roc_auc_sd": 0.0,
+      "pr_auc_media": 0.5727494993735993,
+      "pr_auc_sd": 0.0001764935769703761,
+      "balanced_accuracy_media": 0.5,
+      "balanced_accuracy_sd": 0.0
+    }
+  ],
+  "holdout_temporal": [
+    {
+      "f1": 0.674759736975215,
+      "balanced_accuracy": 0.5,
+      "roc_auc": 0.5,
+      "pr_auc": 0.5091603053435114,
+      "modelo": "Prior (baseline)",
+      "n_train": 4422,
+      "n_test": 1310,
+      "anio_corte": 2023
+    },
+    {
+      "f1": 0.8566953797963978,
+      "balanced_accuracy": 0.8610558639809178,
+      "roc_auc": 0.9357700620918157,
+      "pr_auc": 0.9374264321469779,
+      "modelo": "Regresión logística",
+      "n_train": 4422,
+      "n_test": 1310,
+      "anio_corte": 2023
+    },
+    {
+      "f1": 0.9297856614929786,
+      "balanced_accuracy": 0.9271907592082652,
+      "roc_auc": 0.97538944369184,
+      "pr_auc": 0.9786078595207776,
+      "modelo": "RandomForest",
+      "n_train": 4422,
+      "n_test": 1310,
+      "anio_corte": 2023
+    },
+    {
+      "f1": 0.9148455162019593,
+      "balanced_accuracy": 0.9138094249920141,
+      "roc_auc": 0.9699217265395297,
+      "pr_auc": 0.9741719599918947,
+      "modelo": "XGBoost",
+      "n_train": 4422,
+      "n_test": 1310,
+      "anio_corte": 2023
+    }
+  ],
+  "bootstrap_holdout": {
+    "metrica": "roc_auc",
+    "estimacion": 0.9752393792021793,
+    "ic95_inferior": 0.9672698565407116,
+    "ic95_superior": 0.9820840824282616,
+    "n_bootstrap": 1000
+  },
+  "diagnostico_oof": {
+    "roc_auc_oof": 0.978374993641222
+  },
+  "semillas": [
+    42,
+    7,
+    2026,
+    1234,
+    99
+  ],
+  "n_folds": 5
+}
