@@ -193,7 +193,7 @@ La regla **R5** los elimina. Al hacerlo, los duplicados conflictivos desaparecen
 
 Los ensayos de lixiviación se reportan en **mg/L**, no en **mg/kg**. Miden otra cosa: la fracción que se disuelve en agua en condiciones de laboratorio. Mezclarlos con concentraciones totales de sedimento sería comparar peras con manzanas. Por eso se separaron (R6).
 
-### 4.4 Dataset final
+### 4.4 Del dataset limpio al dataset de modelado
 
 Después de la limpieza y el pivotaje:
 
@@ -203,6 +203,16 @@ Después de la limpieza y el pivotaje:
 - **47 parámetros** con cobertura ≥ 10 % (análisis descriptivo);
 - **39 parámetros** con cobertura ≥ 60 % (modelado);
 - **45 variables de entrada** en los modelos, incluyendo derivadas, coordenadas y tiempo.
+
+El pipeline escribe tres archivos con roles distintos:
+
+| Archivo | Contenido | Uso |
+|---|---|---|
+| `dataset_ancho.csv` | Una fila por muestra, parámetros homologados y derivados; sin índices. | Datos limpios y preprocesados. |
+| `dataset_riesgo.csv` | `dataset_ancho` + CF, Igeo, PLI, RI, nivel de riesgo y variables de modelado. | **Insumo del ML supervisado y no supervisado.** |
+| `dataset_final.csv` | `dataset_riesgo` + clusters + predicciones. | Salida enriquecida para mapa y tablero; no se usa para entrenar. |
+
+El análisis no supervisado usa solo las columnas de concentración de `dataset_riesgo` (sin índices, ratios, coordenadas ni año); el supervisado construye desde el mismo archivo una matriz de 45 variables que excluye los 8 metales del índice. No hay dos datasets limpios distintos: hay **una base común** y dos selecciones de columnas.
 
 Los nombres de los puntos se normalizaron para que variantes como `ESP-SED-01` y `ESP-SED-1` se consideren el mismo punto. Sin esto, la validación agrupada podría dejar el mismo punto en entrenamiento y prueba, inflando las métricas.
 
@@ -1297,7 +1307,9 @@ Ningún resultado debe leerse sin estas advertencias.
 | `reports/tables/sensibilidad_censura.csv` | LD/2, LD/√2, LD |
 | `reports/tables/shap_importancia_regresion_pli.csv` | Importancia SHAP |
 | `reports/tables/importancia_permutacion_regresion_pli.csv` | Importancia por permutación |
-| `data/processed/dataset_final.csv` | Dataset final con índices, clusters y predicciones |
+| `data/processed/dataset_ancho.csv` | Datos limpios, una fila por muestra |
+| `data/processed/dataset_riesgo.csv` | **Insumo del ML**: índices, riesgo y variables de modelado |
+| `data/processed/dataset_final.csv` | Dataset de riesgo + clusters + predicciones |
 | `reports/mapa_focos.html` | Mapa interactivo |
 
 ### 16.3 Cómo regenerar

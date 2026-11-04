@@ -358,12 +358,29 @@ def construir_markdown() -> str:
         "",
         limpieza_tabla,
         "",
-        "### 4.4 Dataset final",
+        "### 4.4 Del dataset limpio al dataset de modelado",
         "",
         f"- **Muestras**: {n:,}",
         f"- **Puntos normalizados**: {puntos:,}",
-        f"- **Columnas del dataset ancho**: {riesgo.shape[1]}",
+        f"- **Columnas del dataset de riesgo**: {riesgo.shape[1]}",
         f"- **Periodo**: {anio_min}–{anio_max}",
+        "",
+        "El pipeline escribe tres archivos con roles distintos:",
+        "",
+        "| Archivo | Contenido | Uso |",
+        "|---|---|---|",
+        "| `dataset_ancho.csv` | Una fila por muestra, parámetros homologados y "
+        "derivados; sin índices. | Datos limpios y preprocesados. |",
+        "| `dataset_riesgo.csv` | `dataset_ancho` + CF, Igeo, PLI, RI, nivel de riesgo "
+        "y variables de modelado. | **Insumo del ML supervisado y no supervisado.** |",
+        "| `dataset_final.csv` | `dataset_riesgo` + clusters + predicciones. | Salida "
+        "enriquecida para mapa y tablero; no se usa para entrenar. |",
+        "",
+        "El análisis no supervisado usa solo las columnas de concentración de "
+        "`dataset_riesgo` (sin índices, ratios, coordenadas ni año); el supervisado "
+        "construye desde el mismo archivo una matriz de 54 variables que excluye los "
+        "8 metales del índice. No hay dos datasets limpios distintos: hay **una base "
+        "común** y dos selecciones de columnas.",
         "",
         "La celda espacial de 5 × 5 km incluye la zona UTM (`18_74_1633`) para evitar ",
         "que dos celdas de zonas distintas compartan identificador.",
@@ -572,11 +589,36 @@ def construir_markdown() -> str:
         "",
         "![SHAP dependence](figures/18_shap_dependence_regresion_pli.png)",
         "",
-        "### 10.4 Lectura geoquímica",
+        "### 10.4 Lectura de las variables principales",
         "",
-        f"Las variables que más pesan son **{top_shap}**. Son litogénicas o ",
-        "fisicoquímicas: el modelo aprende el contexto que acompaña a los metales, no ",
-        "los metales del índice. Eso es lo que permite usarlo como alerta temprana.",
+        f"Las variables que más pesan son **{top_shap}**. No todas son de la misma "
+        "naturaleza:",
+        "",
+        "- **Manganeso, Antimonio, Hierro y Talio** son litogénicos o trazadores "
+        "geoquímicos que no componen el índice. El modelo los usa como contexto: "
+        "acompañan a los metales del PLI sin ser el PLI.",
+        "- **COORD_NORTE** es una variable **espacial**, no química. En un país que "
+        "abarca desde la Amazonía hasta los Andes, la latitud resume geología, "
+        "altitud, cuenca e historia minera; por eso el modelo la usa como contexto "
+        "regional. En la gráfica de dependencia se ve como escalones por bandas de "
+        "northing, no como una relación química continua.",
+        "",
+        "Esto tiene dos lecturas importantes:",
+        "",
+        "1. **SHAP explica el modelo, no el mundo real.** Que COORD_NORTE tenga un "
+        "SHAP alto significa que el modelo la usa para predecir, no que la "
+        "ubicación cause el PLI.",
+        "2. **El PLI usa un fondo nacional (P25 de todo el Perú).** Parte de la señal "
+        "espacial refleja que algunas regiones tienen concentraciones naturales por "
+        "encima de ese fondo. El nivel normativo (ISQG/PEL) no depende del fondo y "
+        "es la lectura más comparable entre regiones.",
+        "",
+        "Además, la validación agrupa por punto de muestreo, no por distrito o cuenca; "
+        "puntos cercanos pueden quedar en entrenamiento y prueba a la vez. Por eso la "
+        "importancia de las coordenadas debe leerse como **contexto predictivo**, y el "
+        "hold-out temporal es el control principal. El modelo sigue siendo útil como "
+        "alerta temprana, pero no sustituye la interpretación geoquímica ni el "
+        "monitoreo de campo.",
         "",
         "---",
         "",
@@ -655,6 +697,10 @@ def construir_markdown() -> str:
         "5. **Escala espacial.** Una celda de 5 × 5 km puede mezclar ambientes distintos ",
         "   (río, quebrada, laguna).",
         "6. **El modelo no sustituye monitoreo.** Es una herramienta de priorización.",
+        "7. **Autocorrelación espacial.** La validación agrupa por punto de muestreo, "
+        "   no por distrito o cuenca. Puntos cercanos pueden quedar en entrenamiento y "
+        "   prueba, por lo que el R² y la importancia de COORD_NORTE pueden estar "
+        "   inflados. Una validación leave-one-district-out queda como extensión.",
         "",
         "---",
         "",
@@ -727,7 +773,9 @@ def construir_markdown() -> str:
         "- `tables/zonas_criticas.csv`",
         "- `tables/ranking_puntos_criticos.csv`",
         "- `tables/shap_importancia_regresion_pli.csv`",
-        "- `data/processed/peru/dataset_final.csv`",
+        "- `data/processed/peru/dataset_ancho.csv` (datos limpios, una fila por muestra)",
+        "- `data/processed/peru/dataset_riesgo.csv` (**insumo del ML**: índices, riesgo y variables de modelado)",
+        "- `data/processed/peru/dataset_final.csv` (dataset de riesgo + clusters + predicciones)",
         "",
         "### 16.3 Comparación rápida con Moquegua",
         "",

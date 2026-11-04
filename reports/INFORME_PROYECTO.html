@@ -431,7 +431,7 @@ Los mapas de ambos alcances se alternan en
 </blockquote>
 <h4>Por qué se excluyeron los lixiviados</h4>
 <p>Los ensayos de lixiviación se reportan en <strong>mg/L</strong>, no en <strong>mg/kg</strong>. Miden otra cosa: la fracción que se disuelve en agua en condiciones de laboratorio. Mezclarlos con concentraciones totales de sedimento sería comparar peras con manzanas. Por eso se separaron (R6).</p>
-<h3 id="44-dataset-final">4.4 Dataset final</h3>
+<h3 id="44-del-dataset-limpio-al-dataset-de-modelado">4.4 Del dataset limpio al dataset de modelado</h3>
 <p>Después de la limpieza y el pivotaje:</p>
 <ul>
 <li><strong>394 muestras</strong> de sedimento;</li>
@@ -441,6 +441,34 @@ Los mapas de ambos alcances se alternan en
 <li><strong>39 parámetros</strong> con cobertura ≥ 60 % (modelado);</li>
 <li><strong>45 variables de entrada</strong> en los modelos, incluyendo derivadas, coordenadas y tiempo.</li>
 </ul>
+<p>El pipeline escribe tres archivos con roles distintos:</p>
+<table>
+<thead>
+<tr>
+  <th>Archivo</th>
+  <th>Contenido</th>
+  <th>Uso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>dataset_ancho.csv</code></td>
+  <td>Una fila por muestra, parámetros homologados y derivados; sin índices.</td>
+  <td>Datos limpios y preprocesados.</td>
+</tr>
+<tr>
+  <td><code>dataset_riesgo.csv</code></td>
+  <td><code>dataset_ancho</code> + CF, Igeo, PLI, RI, nivel de riesgo y variables de modelado.</td>
+  <td><strong>Insumo del ML supervisado y no supervisado.</strong></td>
+</tr>
+<tr>
+  <td><code>dataset_final.csv</code></td>
+  <td><code>dataset_riesgo</code> + clusters + predicciones.</td>
+  <td>Salida enriquecida para mapa y tablero; no se usa para entrenar.</td>
+</tr>
+</tbody>
+</table>
+<p>El análisis no supervisado usa solo las columnas de concentración de <code>dataset_riesgo</code> (sin índices, ratios, coordenadas ni año); el supervisado construye desde el mismo archivo una matriz de 45 variables que excluye los 8 metales del índice. No hay dos datasets limpios distintos: hay <strong>una base común</strong> y dos selecciones de columnas.</p>
 <p>Los nombres de los puntos se normalizaron para que variantes como <code>ESP-SED-01</code> y <code>ESP-SED-1</code> se consideren el mismo punto. Sin esto, la validación agrupada podría dejar el mismo punto en entrenamiento y prueba, inflando las métricas.</p>
 <h3 id="45-distribución-de-las-muestras">4.5 Distribución de las muestras</h3>
 <table>
@@ -2453,8 +2481,16 @@ riesgo y ofrece la descarga del HTML completo con todas las capas.</p>
   <td>Importancia por permutación</td>
 </tr>
 <tr>
+  <td><code>data/processed/dataset_ancho.csv</code></td>
+  <td>Datos limpios, una fila por muestra</td>
+</tr>
+<tr>
+  <td><code>data/processed/dataset_riesgo.csv</code></td>
+  <td><strong>Insumo del ML</strong>: índices, riesgo y variables de modelado</td>
+</tr>
+<tr>
   <td><code>data/processed/dataset_final.csv</code></td>
-  <td>Dataset final con índices, clusters y predicciones</td>
+  <td>Dataset de riesgo + clusters + predicciones</td>
 </tr>
 <tr>
   <td><code>reports/mapa_focos.html</code></td>
