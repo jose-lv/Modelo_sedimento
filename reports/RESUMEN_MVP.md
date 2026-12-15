@@ -44,16 +44,16 @@ Resumen generado automáticamente por `run_pipeline.py`. Todas las cifras provie
 
 ### clasificacion_riesgo
 
-- Target: `excede_pel` — La muestra supera el PEL (nivel de efecto probable, CCME) de al menos un metal del índice; mismas entradas sin fuga
+- Target: `excede_pel` — Probabilidad de exceder el PEL de al menos un metal, estimada con variables previas al análisis de laboratorio e historial de la unidad
 - Mejor modelo: **RandomForest**
-- n = 357, 45 variables, 170 grupos espaciales
+- n = 394, 19 variables, 193 grupos espaciales
 
 | modelo              |   f1_media |   f1_sd |   roc_auc_media |   roc_auc_sd |   pr_auc_media |   balanced_accuracy_media |
 |:--------------------|-----------:|--------:|----------------:|-------------:|---------------:|--------------------------:|
-| RandomForest        |      0.955 |   0.02  |           0.971 |        0.024 |          0.984 |                     0.912 |
-| XGBoost             |      0.961 |   0.021 |           0.964 |        0.028 |          0.98  |                     0.929 |
-| Regresión logística |      0.919 |   0.035 |           0.94  |        0.033 |          0.973 |                     0.898 |
-| Prior (baseline)    |      0.845 |   0.03  |           0.5   |        0     |          0.732 |                     0.5   |
+| RandomForest        |      0.922 |   0.03  |           0.939 |        0.023 |          0.965 |                     0.898 |
+| XGBoost             |      0.916 |   0.024 |           0.937 |        0.019 |          0.967 |                     0.882 |
+| Regresión logística |      0.904 |   0.032 |           0.918 |        0.036 |          0.95  |                     0.893 |
+| Prior (baseline)    |      0.8   |   0.018 |           0.5   |        0     |          0.666 |                     0.5   |
 
 ## 4. Patrones
 

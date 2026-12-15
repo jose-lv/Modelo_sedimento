@@ -1,6 +1,6 @@
 # Informe del proyecto
 
-## Modelo de aprendizaje automático para identificar patrones de contaminación y estimar el riesgo en sedimentos de Moquegua
+## Plataforma web basada en aprendizaje automático para identificar patrones de contaminación por metales y priorizar el monitoreo de sedimentos de cuerpos de agua de Moquegua
 
 **Documento explicativo del MVP**  
 Fuente de datos: Registro de Monitoreos Ambientales del OEFA, matriz sedimento  
@@ -39,12 +39,12 @@ Muestras: 394 · Puntos de muestreo: 193 · Distritos: 7
 
 ## 1. Resumen ejecutivo
 
-Este proyecto construye un **producto mínimo viable (MVP)** de aprendizaje automático para responder dos preguntas sobre los sedimentos de los cuerpos de agua de Moquegua:
+Este proyecto construye un **producto mínimo viable (MVP)** de una plataforma web para responder dos preguntas sobre el sedimento del fondo de masas de agua de Moquegua:
 
-1. **¿Qué patrones de contaminación existen?** Es decir, qué combinaciones de metales y otros parámetros tienden a aparecer juntas en las muestras.
-2. **¿Qué riesgo tienen esas muestras y dónde se concentra?** Usando guías de calidad de sedimento y modelos predictivos.
+1. **¿Qué patrones de contaminación por metales existen?** Es decir, qué combinaciones de elementos tienden a aparecer juntas en las muestras.
+2. **¿Dónde conviene concentrar el monitoreo?** Usando el riesgo observado según guías de calidad y una estimación de excedencia calculada **antes del análisis de laboratorio**.
 
-El trabajo siguió el plan de tesis basado en **CRISP-DM** y conserva sus elementos centrales: métricas R²/RMSE/MAE, validación K-fold, interpretación con SHAP y localización de zonas críticas.
+El trabajo sigue la metodología de **ciencia del diseño** (Hevner et al., 2004; Peffers et al., 2007), cuyo resultado es un artefacto de software construido y evaluado. Dentro de la fase de construcción, el componente de modelado se desarrolla con **CRISP-DM** (Wirth y Hipp, 2000). El MVP incorpora tres refinamientos del plan: sensibilidad sin arsénico, predictores exclusivamente pre-laboratorio e historial de la unidad espacial calculado sin fuga.
 
 ### Resultados principales
 
@@ -60,11 +60,13 @@ El trabajo siguió el plan de tesis basado en **CRISP-DM** y conserva sus elemen
 | Nivel de riesgo *Alto* o *Muy alto* | **66.5 %** (262 de 394) |
 | Zonas críticas de 5 × 5 km | **15**, todas *Muy alto*; 12 en Carumas y 3 en Torata |
 | Mejor modelo de regresión del PLI | **XGBoost**, R²(log) = **0.823 ± 0.043** |
-| Mejor modelo de clasificación de excedencia del PEL | **Random Forest**, ROC-AUC = **0.971 ± 0.024** |
-| Validación temporal (2024–2026) | R²(log) = **0.547**; ROC-AUC = **0.946** |
-| Variables más influyentes | **Fe, Mo, Co, Tl, Sb** |
+| Mejor modelo de priorización (pre-laboratorio) | **Random Forest**, ROC-AUC = **0.939 ± 0.023** |
+| Validación temporal (2024–2026) | R²(log) = **0.513** (XGBoost); ROC-AUC = **0.824** (logística) |
+| Sensibilidad sin arsénico | 43 de 63 muestras *Muy alto* salen de esa clase |
+| Entradas del modelo de priorización | 20, todas pre-laboratorio, incluido `hist_unidad` |
+| Variables más influyentes (regresión SHAP) | **Fe, Mo, Co, Tl, Sb** |
 
-> **En una frase:** los sedimentos de Moquegua muestran una contaminación extendida y espacialmente concentrada, dominada por arsénico, cobre, mercurio y plomo; los modelos predicen bien el nivel de carga metálica usando el contexto geoquímico, y las zonas más críticas están en Carumas y Torata.
+> **En una frase:** los sedimentos de Moquegua muestran una contaminación extendida y espacialmente concentrada, fuertemente influida por el arsénico; el riesgo se mide con guías ISQG/PEL, la priorización se estima solo con información disponible antes del laboratorio, y las zonas más críticas están en Carumas y Torata.
 
 ---
 
@@ -104,20 +106,19 @@ Por ejemplo, un patrón puede ser “Pb–As–Fe–Ba” o “Zn–Cu–Cd–Ni
 
 ## 3. Cómo se trabajó: vista general
 
-El proyecto sigue las seis fases de **CRISP-DM**:
+El proyecto sigue la **ciencia del diseño** (DSR), organizada en seis actividades: identificación del problema, objetivos de la solución, diseño y construcción, demostración, evaluación y comunicación. Dentro de la actividad de diseño y construcción, el componente analítico se desarrolla con **CRISP-DM**:
 
 ```text
-1. Comprensión del problema
-        ↓
-2. Comprensión de los datos  →  filtro Moquegua, revisión de calidad
-        ↓
-3. Preparación de los datos  →  limpieza R1–R10, formato ancho
-        ↓
-4. Modelado                  →  índices, clusters, modelos supervisados
-        ↓
-5. Evaluación                →  CV agrupada, hold-out temporal, SHAP
-        ↓
-6. Despliegue                →  mapas, tablero, informe, pruebas
+DSR · 3. Diseño y construcción
+   └─ CRISP-DM (módulo de ML)
+        1. Comprensión del problema (absorbida por DSR 1–2)
+        2. Comprensión de los datos (filtro Moquegua y calidad)
+        3. Preparación            →  limpieza R1–R10, formato ancho
+        4. Modelado               →  índices, clusters, priorización
+        5. Evaluación del modelo  →  CV agrupada, hold-out, calibración
+        6. Integración            →  visor geoespacial
+DSR · 4. Demostración → caso Moquegua
+DSR · 5. Evaluación  → calidad de software, reproducibilidad, modelos, validez externa
 ```
 
 Todo se ejecuta con un solo comando:
@@ -503,7 +504,7 @@ Además de los índices, se comparó cada metal con las guías **CCME** de agua 
 
 **Cómo se lee.**
 
-- El **arsénico** es el contaminante más extendido: 88.0 % supera ISQG y 64.6 % supera PEL.
+- El **arsénico** es el contaminante más extendido: 82.0 % supera ISQG y 60.2 % supera PEL.
 - El **cobre** le sigue en excedencia de ISQG (65.2 %), aunque su excedencia de PEL es menor (17.3 %).
 - El **mercurio** tiene 42.7 % > ISQG y 21.2 % > PEL; es preocupante por su alta toxicidad.
 - El **plomo** tiene 35.4 % > ISQG y 17.3 % > PEL.
@@ -827,23 +828,24 @@ Se compararon cuatro modelos:
 
 | Métrica | Valor |
 |---|---:|
-| R²(log) en 2024–2026 | **0.547** |
-| RMSE(log) | 0.341 |
+| R²(log) en 2024–2026 (XGBoost, mejor en CV) | **0.513** |
+| Mejor modelo en el hold-out | Ridge, R²(log) = 0.570 |
+| RMSE(log) | 0.354 |
 | MAE(log) | 0.257 |
-| R²(PLI) | 0.239 |
-| Media bootstrap R²(log) | **0.536 [0.300, 0.721]** |
+| R²(PLI) | 0.179 |
+| Media bootstrap R²(log) | **0.503 [0.232, 0.724]** |
 | n train / test | 308 / 49 |
 
-La caída de 0.823 a 0.547 es esperable: el hold-out temporal es más difícil y tiene solo 49 muestras. El intervalo de confianza es amplio, así que la cifra debe leerse como “explica alrededor de la mitad de la variabilidad futura”, no como un valor exacto.
+La caída de 0.823 a 0.513 es esperable: el hold-out temporal es más difícil y tiene solo 49 muestras. El intervalo de confianza es amplio, así que la cifra debe leerse como una orientación, no como un valor exacto. En este pliegue Ridge supera a XGBoost; ello no cambia la elección de XGBoost, que se hizo con la validación cruzada agrupada.
 
 ### 9.6 Clasificación de excedencia del PEL
 
 | Modelo | F1 | ROC-AUC | PR-AUC | Balanced accuracy |
 |---|---:|---:|---:|---:|
-| **Random Forest** | 0.955 ± 0.020 | **0.971 ± 0.024** | **0.984** | 0.912 |
-| XGBoost | **0.961 ± 0.021** | 0.964 ± 0.028 | 0.980 | **0.929** |
-| Regresión logística | 0.919 ± 0.035 | 0.940 ± 0.033 | 0.973 | 0.898 |
-| Prior (baseline) | 0.845 ± 0.030 | 0.500 | 0.732 | 0.500 |
+| **Random Forest** | 0.922 ± 0.030 | **0.939 ± 0.023** | 0.965 | 0.898 |
+| XGBoost | 0.916 ± 0.024 | 0.937 ± 0.019 | **0.967** | 0.882 |
+| Regresión logística | 0.904 ± 0.032 | 0.918 ± 0.036 | 0.950 | 0.893 |
+| Prior (baseline) | 0.800 ± 0.018 | 0.500 | 0.666 | 0.500 |
 
 ![Figura 17. Comparación de modelos de clasificación](figures/12_comparacion_modelos_clasificacion.png)
 
@@ -851,24 +853,26 @@ La caída de 0.823 a 0.547 es esperable: el hold-out temporal es más difícil y
 
 **Cómo se lee.**
 
-- Random Forest tiene el mejor ROC-AUC (0.971); XGBoost tiene el mejor F1 (0.961) y balanced accuracy (0.929).
-- La regresión logística también es buena (0.940), lo que indica que la señal es bastante separable.
+- Random Forest tiene el mejor ROC-AUC en validación agrupada (0.939) y XGBoost el mejor PR-AUC (0.967).
+- La regresión logística es la mejor en el hold-out temporal (AUC **0.824**); el Random Forest alcanza **0.798 [0.679, 0.909]** con bootstrap.
+- Fuera de fold, el AUC es **0.938**.
 - El baseline prior tiene ROC-AUC 0.5 porque predice siempre la clase mayoritaria.
 
-**Por qué se elige Random Forest si XGBoost tiene mejor F1.** La métrica principal definida para clasificación es ROC-AUC, que mide la capacidad de ordenar probabilidades y no depende del umbral. Random Forest gana en esa métrica. XGBoost es una alternativa razonable si se prioriza F1.
+**Cambio respecto a una versión anterior.** Antes este clasificador usaba 45 entradas, muchas de ellas concentraciones medidas en la misma muestra, y alcanzaba AUC 0.971. Esa cifra era optimista: el modelo veía parte de la respuesta. Ahora solo entran **19 variables base + `hist_unidad` = 20 predictores**: coordenadas, año, mes, distrito, provincia, tipo de punto, origen del registro y tasa histórica de excedencia de la unidad espacial. **Ninguna concentración de laboratorio participa.** La bajada a 0.939 no es una pérdida de calidad, sino una medición más honesta de la priorización.
+
+**Historial sin fuga.** `hist_unidad` se calcula dentro de cada pliegue usando únicamente campañas anteriores y de otro expediente, con contracción `(s + 10·p₀)/(n + 10)`. Así una unidad con una sola muestra no domina la estimación.
 
 ![Figura 18. Curva ROC fuera de fold](figures/14_curva_roc.png)
 
-**Qué muestra.** La curva ROC del modelo de clasificación fuera de fold. El eje X es la tasa de falsos positivos; el eje Y, la tasa de verdaderos positivos. La diagonal gris representa el azar.
+**Qué muestra.** La curva ROC del modelo de priorización fuera de fold. El eje X es la tasa de falsos positivos; el eje Y, la tasa de verdaderos positivos. La diagonal gris representa el azar.
 
 **Cómo se lee.**
 
-- La curva se acerca a la esquina superior izquierda: el modelo separa bien las muestras que exceden el PEL de las que no.
-- **AUC = 0.967** fuera de fold.
-- Con umbral 0.5, la matriz de confusión es: 249 verdaderos positivos, 85 verdaderos negativos, 12 falsos positivos y 11 falsos negativos.
-- El hold-out temporal da **AUC = 0.946 [0.872, 0.993]**, también alto.
+- La curva se mantiene por encima de la diagonal: el modelo ordena razonablemente los puntos según su probabilidad de excedencia.
+- **AUC = 0.938** fuera de fold.
+- La lectura operativa es un ranking de próximos puntos a muestrear, no un dictamen sobre un punto ya analizado.
 
-**Precaución.** Un AUC alto no significa que el modelo “entienda” la contaminación. Los litogénicos (Fe, Al, Mn) covarían con la carga metálica, así que el modelo aprende **proxies**. Es útil para priorizar, no para probar causalidad.
+**Precaución.** El modelo no atribuye responsabilidad a ningún operador ni prueba causalidad. La explicación SHAP presentada más adelante corresponde al modelo de regresión del PLI (que sí usa contexto geoquímico); el modelo de priorización usa solo información previa al laboratorio.
 
 ---
 
@@ -1075,6 +1079,8 @@ Las **15 celdas** del ranking son **todas Muy alto** y cubren **230 muestras (58
 - `62_1636` tiene PLI 14.29 pero una sola muestra: mismo cuidado.
 - En Carumas domina el **arsénico** (12 celdas); en Torata dominan **plomo** (`63_1622`) y **cobre** (`62_1622`, `64_1621`).
 
+**Sensibilidad sin arsénico.** Al excluir el arsénico del índice, el PLI mediano baja de 2.445 a 2.134, el porcentaje de muestras que supera algún PEL cae de 66.5 % a 41.4 % y las muestras *Muy alto* pasan de 63 a 20: **43 salen de esa categoría** y 178 muestras cambian de nivel (ρ de Spearman PLI = 0.970). El ranking debe leerse, por tanto, como una señal fuertemente influida por un solo elemento. El detalle está en `reports/tables/sensibilidad_sin_arsenico.csv`.
+
 ### 11.3 Puntos críticos
 
 El ranking de puntos individuales usa la misma lógica normativa. Los primeros son:
@@ -1167,7 +1173,7 @@ El tablero es de **solo lectura**: consume los artefactos del pipeline, no reent
 python -m pytest -q
 ```
 
-Resultado: **23 pruebas aprobadas**.
+Resultado: **30 pruebas aprobadas**.
 
 - `tests/test_no_leakage.py`: los 8 metales del índice y sus derivadas nunca entran como features; `verificar_no_fuga` aborta; ninguna feature reproduce el PLI.
 - `tests/test_indices.py`: PLI = media geométrica de CF, Igeo = log2(CF/1.5), RI ponderado por toxicidad, mínimo de 4 metales, cortes de nivel y coherencia PEL > ISQG.
@@ -1202,28 +1208,31 @@ python run_pipeline.py --sin-cache
 
 Ningún resultado debe leerse sin estas advertencias.
 
-1. **Muestreo no probabilístico.** Las campañas del OEFA priorizan zonas de influencia minera. Los porcentajes (79.7 % PLI > 1, 66.5 % > PEL) describen la **muestra analizada**, no la prevalencia de todo Moquegua.
-2. **Datos censurados.** La imputación LD/2 es estándar, pero introduce sesgo. El análisis de sensibilidad muestra que el ranking es estable, pero los valores absolutos pueden cambiar.
-3. **Fondo geoquímico.** El P25 local es una aproximación. No sustituye un estudio de línea base con testigos de referencia, datación o mineralogía.
-4. **Deriva temporal.** El hold-out 2024–2026 tiene solo 49 muestras. El IC bootstrap [0.300, 0.721] es amplio; la cifra de 0.547 no es exacta.
-5. **Causalidad.** SHAP explica el modelo, no el mecanismo ambiental. Las hipótesis de fuente (minería, geología, hidrotermalismo) requieren verificación de campo.
-6. **Resolución espacial.** 193 puntos para todo un departamento es poco. El mapa muestra puntos, no superficies continuas de riesgo.
-7. **Clusters moderados.** La silueta de 0.231 indica grupos poco separados. Los patrones son una herramienta descriptiva, no una taxonomía natural.
+1. **Muestreo no probabilístico.** Los datos provienen de acciones de supervisión del OEFA, no de un diseño aleatorio, y no están restringidos a zonas mineras. Los porcentajes (79.7 % PLI > 1, 66.5 % > PEL) describen la **muestra analizada**, no la prevalencia de todos los cuerpos de agua de Moquegua.
+2. **Datos censurados.** El MVP imputa LD/2 y guarda un indicador de censura. El plan prevé además métodos formales para datos censurados (Helsel, 2012).
+3. **Fondo geoquímico.** El MVP usa el P25 local como fondo principal; el plan exige sustituirlo por un valor publicado y citado, conservando el P25 solo como sensibilidad.
+4. **Deriva temporal.** El hold-out 2024–2026 tiene 49 muestras para regresión y 63 para clasificación. El AUC de priorización es 0.824 (logística) y 0.798 [0.679, 0.909] (Random Forest); cifras a leer como orientativas.
+5. **Causalidad.** SHAP explica el modelo de regresión, no el mecanismo ambiental. Las hipótesis de fuente (minería, geología, hidrotermalismo) requieren verificación de campo.
+6. **Resolución espacial.** 193 puntos para todo un departamento es poco. El mapa muestra puntos y una agregación en celdas, no superficies continuas de riesgo; el tamaño de celda queda pendiente de justificación empírica.
+7. **Clusters moderados.** La silueta de 0.231 indica grupos poco separados. Los patrones son descriptivos; falta cuantificar su estabilidad con ARI/NMI.
 8. **PAH con baja cobertura.** Los PAH aparecen en la figura de excedencias, pero tienen ~35 muestras y censura alta. No se usan para el nivel de riesgo.
 9. **Dos definiciones de metal dominante.** El CF y la presión normativa pueden discrepar (por ejemplo, Hg por CF vs As por PEL). El informe usa la lectura normativa para gestión y conserva el CF para enriquecimiento relativo.
+10. **Arsénico dominante.** Al excluirlo, 43 de 63 muestras *Muy alto* cambian de nivel. La señal del mapa depende en gran medida de un solo elemento.
+11. **Contexto aún incompleto.** El modelo de priorización no dispone todavía de cuenca ni de distancia a componentes mineros; ambas variables quedan pendientes de fuentes externas documentadas.
 
 ---
 
 ## 14. Conclusiones
 
 1. **La contaminación es extensa.** El 79.7 % de las muestras tiene PLI > 1 y el 66.5 % supera al menos un PEL. No es un fenómeno puntual.
-2. **El arsénico es el contaminante más crítico.** El 88.0 % supera ISQG y el 64.6 % supera PEL. Le siguen cobre, mercurio y plomo.
+2. **El arsénico es el contaminante más crítico.** El 82.0 % supera ISQG y el 60.2 % supera PEL. Le siguen mercurio, plomo y cobre.
 3. **El riesgo se concentra espacialmente.** Las 15 celdas críticas de 5 × 5 km son todas Muy alto y cubren 230 muestras; 12 están en Carumas y 3 en Torata.
 4. **Hay seis patrones químicos.** Los clusters 3 (Zn–Cu–Cd–Ni) y 5 (B–Hg–Na–Cu) tienen los PLI más altos; el cluster 1 (Mn–Ti–Mg–Ca) es el fondo.
-5. **Los modelos predicen bien.** XGBoost alcanza R²(log) = 0.823 en CV y 0.547 en hold-out temporal; Random Forest alcanza ROC-AUC = 0.971 en CV y 0.946 en hold-out.
-6. **La señal es geoquímica, no una fuga.** Fe, Mo, Co, Tl y Sb son las variables más influyentes; ninguna pertenece a los 8 metales del índice. El patrón es compatible con un sistema mineralizado.
-7. **El producto es usable.** Pipeline reproducible, 23 pruebas, tablero de 5 pantallas, mapas y tablas exportables.
-8. **El siguiente paso es la validación de campo.** Las zonas y anomalías deben verificarse con muestreo dirigido, análisis mineralógico y, si es posible, isótopos o modelamiento de fuentes.
+5. **La regresión describe bien el PLI, la priorización es más modesta.** XGBoost alcanza R²(log) = 0.823 en CV y 0.570 en hold-out; el modelo de priorización con variables pre-laboratorio alcanza ROC-AUC = 0.939 en CV y 0.824 en hold-out (logística).
+6. **La priorización ya no se evalúa a sí misma.** Sus 20 entradas son ubicación, época, tipo de punto, origen, historial de la unidad y dummies territoriales; ninguna concentración de laboratorio. Fe, Mo, Co, Tl y Sb siguen siendo las variables más influyentes **del modelo de regresión**.
+7. **El arsénico condiciona el resultado.** Sin él, las muestras *Muy alto* bajan de 63 a 20 y el 41.4 % supera algún PEL en lugar del 66.5 %.
+8. **El producto es usable.** Pipeline reproducible, 30 pruebas, tablero de 5 pantallas, mapas y tablas exportables, incluida `sensibilidad_sin_arsenico.csv`.
+9. **El siguiente paso es la validación de campo.** Las zonas y anomalías deben verificarse con muestreo dirigido, análisis mineralógico y, si es posible, isótopos o modelamiento de fuentes.
 
 ---
 
@@ -1305,6 +1314,8 @@ Ningún resultado debe leerse sin estas advertencias.
 | `reports/tables/ranking_puntos_criticos.csv` | Ranking de puntos |
 | `reports/tables/sensibilidad_fondo.csv` | P10/P25/P50/corteza |
 | `reports/tables/sensibilidad_censura.csv` | LD/2, LD/√2, LD |
+| `reports/tables/sensibilidad_sin_arsenico.csv` | Índice con 8 y con 7 metales; cambios de nivel |
+| `reports/tables/faltantes_features_clasificacion_riesgo.csv` | 19 entradas pre-laboratorio (`hist_unidad` se añade por pliegue) |
 | `reports/tables/shap_importancia_regresion_pli.csv` | Importancia SHAP |
 | `reports/tables/importancia_permutacion_regresion_pli.csv` | Importancia por permutación |
 | `data/processed/dataset_ancho.csv` | Datos limpios, una fila por muestra |

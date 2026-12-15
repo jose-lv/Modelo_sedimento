@@ -32,6 +32,12 @@ def riesgo_sintetico() -> pd.DataFrame:
     df["TIPO_PUNT"] = rng.choice(["SEDIMENTO", "AGUA"], n)
     df["DISTRITO"] = rng.choice(["CARUMAS", "TORATA"], n)
     df["TXORIGEN"] = rng.choice(["MINERO", "OTRO"], n)
+    df["PROVINCIA"] = rng.choice(["MARISCAL NIETO", "ILO"], n)
+    df["GRID_5KM"] = rng.choice(["74_1633", "73_1633"], n)
+    df["PUNTO_NORMALIZADO"] = [f"P{i % 7}" for i in range(n)]
+    df["EXPEDIENTE"] = [f"EXP-{i % 5}" for i in range(n)]
+    df["MES_NUM"] = rng.integers(1, 13, n)
+    df["id_muestra"] = [f"M{i}" for i in range(n)]
 
     # Columnas derivadas del índice: deben quedar prohibidas.
     df["PLI"] = rng.uniform(0.5, 5, n)
@@ -72,6 +78,19 @@ def test_verificar_no_fuga_aborta_con_target():
 def test_verificar_no_fuga_acepta_contexto_geoquimico():
     # No debe lanzar: son litogénicos/fisicoquímicos fuera del índice.
     features.verificar_no_fuga(["Hierro", "Aluminio", "pH pasta", "COORD_ESTE"])
+
+
+def test_modelo_priorizacion_solo_usa_variables_prelab(riesgo_sintetico):
+    """El modelo de priorización no puede ver ningún resultado de laboratorio."""
+    matriz = features.construir_matriz(riesgo_sintetico, "clasificacion_riesgo")
+    permitidas = set(features.FEATURES_PRELAB) | {"hist_unidad"}
+    prefijos = tuple(c + "_" for c in features.FEATURES_PRELAB)
+    filtradas = [
+        f for f in matriz["features"]
+        if f not in permitidas and not f.startswith(prefijos)
+    ]
+    assert not filtradas, f"Entradas de laboratorio en priorización: {filtradas}"
+    assert matriz["historial"] is True
 
 
 def test_el_target_no_es_reconstruible_desde_las_features(riesgo_sintetico):

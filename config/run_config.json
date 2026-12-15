@@ -1,5 +1,6 @@
 {
-  "fecha_ejecucion": "2026-10-27T23:32:29.342815",
+  "fecha_ejecucion": "2026-12-10T08:20:42.142270",
+  "alcance": "moquegua",
   "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
   "plataforma": "Windows-10-10.0.19045-SP0",
   "pandas": "2.2.2",
@@ -31,10 +32,15 @@
   "cobertura_min_modelo": 0.6,
   "cobertura_min_analisis": 0.1,
   "anio_corte_temporal": 2023,
+  "zonas_utm": [
+    19
+  ],
   "argumentos": {
+    "alcance": "moquegua",
     "sin_cache": false,
-    "sin_tunear": false,
+    "sin_tunear": true,
     "sin_patrones": false,
-    "solo_datos": false
+    "solo_datos": false,
+    "solo_mapa": false
   }
 }

@@ -203,6 +203,11 @@ COLUMNAS_PROHIBIDAS_FEATURES = {
 
 #: Grupos espaciales para la validación cruzada (evita fuga espacial).
 COLUMNA_GRUPO = "PUNTO_NORMALIZADO"
+#: Unidad espacial usada para el historial y la agregación. Parametrizable
+#: para sustituir la rejilla de 5 km por otra escala en el futuro.
+COLUMNA_UNIDAD_ESPACIAL = "GRID_5KM"
+#: Peso del previo global al contraer la tasa histórica de la unidad espacial.
+HISTORIAL_K = 10
 #: Grupos alternativos que se reportan como análisis de sensibilidad.
 COLUMNAS_GRUPO_ALTERNATIVAS = ["PUNTO_NORMALIZADO", "DISTRITO", "CUENCA"]
 
@@ -219,9 +224,12 @@ TAREAS = {
     "clasificacion_riesgo": {
         "tipo": "clasificacion",
         "target": "excede_pel",
+        #: Modelo de priorización: solo entradas disponibles antes del laboratorio.
+        "prelab": True,
+        "historial": True,
         "descripcion": (
-            "La muestra supera el PEL (nivel de efecto probable, CCME) de al menos "
-            "un metal del índice; mismas entradas sin fuga"
+            "Probabilidad de exceder el PEL de al menos un metal, estimada con "
+            "variables previas al análisis de laboratorio e historial de la unidad"
         ),
     },
 }

@@ -357,6 +357,52 @@ def sensibilidad_fondo(ancho: pd.DataFrame, metales: list[str] | None = None) ->
     return resumen
 
 
+def sensibilidad_arsenico(ancho: pd.DataFrame, guias: pd.DataFrame | None = None) -> pd.DataFrame:
+    """
+    Sensibilidad del riesgo a excluir el arsénico del índice.
+
+    Se recalculan PLI, excedencias y nivel de riesgo con los 7 metales
+    restantes y se comparan contra el escenario original (con arsénico).
+    El objetivo es distinguir una señal multimetálica de un patrón
+    dominado por un solo elemento (Helsel, 2012; ver plan, meta 4).
+    """
+    guias = cargar_guias_ccme() if guias is None else guias
+    con_as = calcular_indices(ancho, guias=guias)
+    metales_sin_as = [m for m in cfg.METALES_INDICE if m != "Arsénico"]
+    sin_as = calcular_indices(ancho, metales=metales_sin_as, guias=guias)
+
+    def _fila(ind: pd.DataFrame, etiqueta: str) -> dict:
+        return {
+            "escenario": etiqueta,
+            "n_metales": len(cfg.METALES_INDICE) if etiqueta == "Con arsénico" else len(metales_sin_as),
+            "mediana_PLI": round(float(ind["PLI"].median()), 3),
+            "pct_PLI_mayor_1": round(float(100 * ind["PLI"].gt(1).mean()), 1),
+            "pct_excede_pel": round(float(100 * ind["excede_pel"].mean()), 1),
+            "n_nivel_muy_alto": int(ind["nivel_riesgo"].eq("Muy alto").sum()),
+            "pct_nivel_muy_alto": round(float(100 * ind["nivel_riesgo"].eq("Muy alto").mean()), 1),
+        }
+
+    tabla = pd.DataFrame([_fila(con_as, "Con arsénico"), _fila(sin_as, "Sin arsénico")])
+    tabla["spearman_PLI_vs_con_arsenico"] = [
+        1.0,
+        round(float(sin_as["PLI"].corr(con_as["PLI"], method="spearman")), 4),
+    ]
+    tabla["n_cambian_de_nivel"] = [
+        0,
+        int((sin_as["nivel_riesgo"] != con_as["nivel_riesgo"]).sum()),
+    ]
+    tabla["n_salen_de_muy_alto"] = [
+        0,
+        int((con_as["nivel_riesgo"].eq("Muy alto") & ~sin_as["nivel_riesgo"].eq("Muy alto")).sum()),
+    ]
+    LOG.info(
+        "Sensibilidad sin arsénico: %d/%d muestras «Muy alto» salen al excluirlo",
+        int((con_as["nivel_riesgo"].eq("Muy alto") & ~sin_as["nivel_riesgo"].eq("Muy alto")).sum()),
+        int(con_as["nivel_riesgo"].eq("Muy alto").sum()),
+    )
+    return tabla
+
+
 def sensibilidad_censura(largo: pd.DataFrame, ancho_meta: pd.DataFrame) -> pd.DataFrame:
     """
     Compara el PLI con tres sustituciones del límite de detección.

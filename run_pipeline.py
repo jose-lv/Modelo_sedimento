@@ -155,6 +155,8 @@ def main() -> int:
         guardar_csv(sens_fondo, cfg.TABLES / "sensibilidad_fondo.csv")
         sens_cens = indices.sensibilidad_censura(resultado_clean["largo"], ancho)
         guardar_csv(sens_cens, cfg.TABLES / "sensibilidad_censura.csv")
+        sens_as = indices.sensibilidad_arsenico(ancho, guias)
+        guardar_csv(sens_as, cfg.TABLES / "sensibilidad_sin_arsenico.csv")
         LOG.info("PLI: mediana=%.2f | %% >1 = %.1f | %% excede PEL = %.1f",
                  riesgo["PLI"].median(), 100 * riesgo["PLI"].gt(1).mean(),
                  100 * riesgo["excede_pel"].mean())

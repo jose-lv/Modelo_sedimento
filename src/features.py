@@ -44,6 +44,14 @@ FEATURES_ORGANICOS_DERIVADOS = ["suma_pah16", "suma_btex", "tph_total"]
 
 FEATURES_ESPACIALES = ["COORD_ESTE", "COORD_NORTE", "ANIO", "MES_NUM"]
 
+#: Modelo de priorización (plan, componente 4): únicamente variables conocidas
+#: antes del análisis de laboratorio. Cuenca y distancia a componentes mineros
+#: quedan fuera hasta derivarse de fuentes externas documentadas.
+FEATURES_PRELAB = [
+    "COORD_ESTE", "COORD_NORTE", "ANIO", "MES_NUM",
+    "DISTRITO", "PROVINCIA", "TIPO_PUNT", "TXORIGEN",
+]
+
 #: Variables estrictamente positivas y muy asimétricas: se transforman con
 #: log1p antes del modelado (RF-09).
 FEATURES_LOG = (
@@ -153,11 +161,21 @@ def aplicar_log(df: pd.DataFrame, columnas: list[str]) -> pd.DataFrame:
 # --------------------------------------------------------------------------
 # Matriz de modelado (RF-08 / RF-09)
 # --------------------------------------------------------------------------
-def columnas_features(riesgo: pd.DataFrame, metales_indice: list[str] | None = None) -> list[str]:
+def columnas_features(
+    riesgo: pd.DataFrame,
+    metales_indice: list[str] | None = None,
+    prelab: bool = False,
+) -> list[str]:
     """
     Lista blanca de entradas: sólo variables que NO componen el target.
+
+    Con ``prelab=True`` se restringe al modelo de priorización: ninguna
+    concentración medida en laboratorio puede entrar como predictora.
     """
     metales_indice = metales_indice or cfg.METALES_INDICE
+    if prelab:
+        return [c for c in FEATURES_PRELAB if c in riesgo.columns]
+
     candidatas: list[str] = []
     for grupo in (
         FEATURES_LITOGENICAS, FEATURES_FISICO, FEATURES_ABA, FEATURES_GRANULOMETRIA,
@@ -194,6 +212,21 @@ def verificar_no_fuga(features: list[str], metales_indice: list[str] | None = No
              len(features), len(metales_indice))
 
 
+def verificar_no_fuga_prelab(features: list[str]) -> None:
+    """Barrera dura para el modelo de priorización: solo entradas pre-laboratorio."""
+    permitidas = set(FEATURES_PRELAB) | {"hist_unidad"}
+    prefijos = tuple(c + "_" for c in FEATURES_PRELAB)
+    problemas = [
+        f for f in features
+        if f not in permitidas and not f.startswith(prefijos)
+    ]
+    if problemas:
+        raise ValueError(
+            "FUGA PRE-LABORATORIO detectada: " + ", ".join(problemas)
+        )
+    LOG.info("Anti-fuga pre-laboratorio OK: %d features", len(features))
+
+
 def construir_matriz(
     riesgo: pd.DataFrame,
     tarea: str,
@@ -207,9 +240,12 @@ def construir_matriz(
     """
     spec = cfg.TAREAS[tarea]
     target = spec["target"]
+    prelab = bool(spec.get("prelab", False))
 
-    features = columnas_features(riesgo)
+    features = columnas_features(riesgo, prelab=prelab)
     verificar_no_fuga(features)
+    if prelab:
+        verificar_no_fuga_prelab(features)
 
     base = riesgo.dropna(subset=[target]).copy()
 
@@ -231,7 +267,8 @@ def construir_matriz(
         X[c] = np.log1p(X[c].clip(lower=0))
 
     # Categóricas → dummies (categorías globales, sin usar el target)
-    cats = [c for c in FEATURES_CATEGORICAS if c in X.columns]
+    cats_meta = FEATURES_CATEGORICAS + (["PROVINCIA"] if prelab else [])
+    cats = [c for c in cats_meta if c in X.columns]
     if cats:
         dummies = pd.get_dummies(
             X[cats].astype(str), prefix=cats, dummy_na=True, drop_first=False
@@ -247,16 +284,25 @@ def construir_matriz(
     # Grupos espaciales
     grupos = base[cfg.COLUMNA_GRUPO].astype(str).fillna("SIN_PUNTO")
 
-    LOG.info("Tarea %-22s | n=%d | features=%d | target=%s",
-             tarea, len(X), X.shape[1], target)
+    meta_cols = [
+        "id_muestra", cfg.COLUMNA_GRUPO, "DISTRITO", "ANIO",
+        "COORD_ESTE", "COORD_NORTE", "PLI", "nivel_pli",
+        "metal_dominante", "metal_dominante_normativo",
+        "MES_NUM", cfg.COLUMNA_UNIDAD_ESPACIAL, "EXPEDIENTE", "PROVINCIA",
+    ]
+    meta_cols = list(dict.fromkeys(c for c in meta_cols if c in base.columns))
+
+    LOG.info("Tarea %-22s | n=%d | features=%d | target=%s | prelab=%s",
+             tarea, len(X), X.shape[1], target, prelab)
 
     return {
         "X": X,
         "y": y,
         "grupos": grupos,
-        "meta": base[["id_muestra", cfg.COLUMNA_GRUPO, "DISTRITO", "ANIO",
-                      "COORD_ESTE", "COORD_NORTE", "PLI", "nivel_pli",
-                      "metal_dominante", "metal_dominante_normativo"]].copy(),
+        "meta": base[meta_cols].copy(),
+        "historial": bool(spec.get("historial", False)) and prelab,
+        "unidad": cfg.COLUMNA_UNIDAD_ESPACIAL,
+        "prelab": prelab,
         "features": list(X.columns),
         "target": target,
         "tipo": spec["tipo"],

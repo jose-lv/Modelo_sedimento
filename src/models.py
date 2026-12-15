@@ -89,6 +89,92 @@ def generar_folds(y: pd.Series, grupos: pd.Series, tipo: str, n_splits: int, see
 
 
 # --------------------------------------------------------------------------
+# Historial de la unidad espacial (fold-safe)
+# --------------------------------------------------------------------------
+def _serie_num(meta: pd.DataFrame, columna: str, defecto: float = -1.0) -> np.ndarray:
+    if columna not in meta.columns:
+        return np.full(len(meta), defecto, dtype=float)
+    return pd.to_numeric(meta[columna], errors="coerce").fillna(defecto).to_numpy(dtype=float)
+
+
+def historial_unidad(
+    meta_ref: pd.DataFrame,
+    y_ref: pd.Series,
+    meta_obj: pd.DataFrame,
+    unidad: str | None = None,
+    k: float | None = None,
+) -> pd.Series:
+    """
+    Tasa histórica de excedencia por unidad espacial, contraída al previo.
+
+    Para cada muestra objetivo se usan **solo** muestras de referencia de la
+    misma unidad, de campañas anteriores y de otro expediente. Al contraer con
+    ``(s + k·p0)/(n + k)``, una unidad con una sola muestra no domina el modelo.
+    """
+    unidad = unidad or cfg.COLUMNA_UNIDAD_ESPACIAL
+    k = cfg.HISTORIAL_K if k is None else k
+
+    if unidad not in meta_ref.columns or unidad not in meta_obj.columns:
+        return pd.Series(np.full(len(meta_obj), np.nan), index=meta_obj.index, name="hist_unidad")
+
+    ref_u = meta_ref[unidad].astype(str).to_numpy()
+    ref_a = _serie_num(meta_ref, "ANIO")
+    ref_m = _serie_num(meta_ref, "MES_NUM")
+    ref_e = (
+        meta_ref["EXPEDIENTE"].astype(str).to_numpy()
+        if "EXPEDIENTE" in meta_ref.columns
+        else np.full(len(meta_ref), "SIN_EXPEDIENTE")
+    )
+    ref_y = pd.to_numeric(y_ref, errors="coerce").to_numpy(dtype=float)
+    previo = float(np.nanmean(ref_y)) if np.isfinite(ref_y).any() else 0.5
+    if not np.isfinite(previo):
+        previo = 0.5
+
+    obj_u = meta_obj[unidad].astype(str).to_numpy()
+    obj_a = _serie_num(meta_obj, "ANIO")
+    obj_m = _serie_num(meta_obj, "MES_NUM")
+    obj_e = (
+        meta_obj["EXPEDIENTE"].astype(str).to_numpy()
+        if "EXPEDIENTE" in meta_obj.columns
+        else np.full(len(meta_obj), "SIN_EXPEDIENTE")
+    )
+
+    valores = []
+    for u, a, m, e in zip(obj_u, obj_a, obj_m, obj_e):
+        mascara = (
+            (ref_u == u)
+            & (ref_e != e)
+            & ((ref_a < a) | ((ref_a == a) & (ref_m < m)))
+        )
+        if mascara.any():
+            yros = ref_y[mascara]
+            yros = yros[np.isfinite(yros)]
+            n = len(yros)
+            valores.append((float(yros.sum()) + k * previo) / (n + k) if n else previo)
+        else:
+            valores.append(previo)
+
+    return pd.Series(valores, index=meta_obj.index, name="hist_unidad")
+
+
+def preparar_fold(matriz: dict, idx_ref, idx_obj) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Añade ``hist_unidad`` usando únicamente las filas de referencia."""
+    X, meta, y = matriz["X"], matriz["meta"], matriz["y"]
+    if not matriz.get("historial"):
+        return X.iloc[idx_ref].copy(), X.iloc[idx_obj].copy()
+
+    ref = meta.iloc[idx_ref]
+    h_ref = historial_unidad(ref, y.iloc[idx_ref], ref, matriz.get("unidad"))
+    h_obj = historial_unidad(ref, y.iloc[idx_ref], meta.iloc[idx_obj], matriz.get("unidad"))
+
+    X_ref = X.iloc[idx_ref].copy()
+    X_obj = X.iloc[idx_obj].copy()
+    X_ref["hist_unidad"] = h_ref.to_numpy()
+    X_obj["hist_unidad"] = h_obj.to_numpy()
+    return X_ref, X_obj
+
+
+# --------------------------------------------------------------------------
 # Modelos
 # --------------------------------------------------------------------------
 def construir_modelos(tipo: str, seed: int = cfg.SEED) -> dict:
@@ -242,15 +328,16 @@ def predecir(pipe, X, tipo: str):
 def validacion_cruzada(matriz: dict, modelos: dict, n_splits=cfg.N_FOLDS,
                        seeds=cfg.SEEDS) -> pd.DataFrame:
     """Evalúa cada modelo con validación agrupada repetida."""
-    X, y, grupos, tipo = matriz["X"], matriz["y"], matriz["grupos"], matriz["tipo"]
+    y, grupos, tipo = matriz["y"], matriz["grupos"], matriz["tipo"]
     filas = []
     for nombre, pipe in modelos.items():
         LOG.info("  CV %-22s", nombre)
         for seed in seeds:
             for k, (tr, te) in enumerate(generar_folds(y, grupos, tipo, n_splits, seed)):
+                X_tr, X_te = preparar_fold(matriz, tr, te)
                 modelo = clone(pipe)
-                modelo.fit(X.iloc[tr], y.iloc[tr])
-                pred, proba = predecir(modelo, X.iloc[te], tipo)
+                modelo.fit(X_tr, y.iloc[tr])
+                pred, proba = predecir(modelo, X_te, tipo)
 
                 if tipo == "regresion":
                     met = _metricas_regresion(y.iloc[te], pred)
@@ -285,7 +372,7 @@ def resumir_cv(detalle: pd.DataFrame, tipo: str) -> pd.DataFrame:
 # --------------------------------------------------------------------------
 def holdout_temporal(matriz: dict, modelos: dict, anio_corte: int = cfg.ANIO_CORTE_TEMPORAL) -> pd.DataFrame:
     """Entrena con años <= corte y evalúa con los posteriores."""
-    X, y, meta, tipo = matriz["X"], matriz["y"], matriz["meta"], matriz["tipo"]
+    y, meta, tipo = matriz["y"], matriz["meta"], matriz["tipo"]
     anio = meta["ANIO"].to_numpy()
     tr = np.where(anio <= anio_corte)[0]
     te = np.where(anio > anio_corte)[0]
@@ -293,11 +380,12 @@ def holdout_temporal(matriz: dict, modelos: dict, anio_corte: int = cfg.ANIO_COR
         LOG.warning("Hold-out temporal no factible (train=%d, test=%d)", len(tr), len(te))
         return pd.DataFrame()
 
+    X_tr, X_te = preparar_fold(matriz, tr, te)
     filas = []
     for nombre, pipe in modelos.items():
         modelo = clone(pipe)
-        modelo.fit(X.iloc[tr], y.iloc[tr])
-        pred, proba = predecir(modelo, X.iloc[te], tipo)
+        modelo.fit(X_tr, y.iloc[tr])
+        pred, proba = predecir(modelo, X_te, tipo)
         if tipo == "regresion":
             met = _metricas_regresion(y.iloc[te], pred)
         else:
@@ -312,13 +400,14 @@ def bootstrap_holdout(matriz: dict, pipe, tipo: str, metrica: str,
                       anio_corte: int = cfg.ANIO_CORTE_TEMPORAL,
                       n_boot: int = cfg.N_BOOTSTRAP, seed: int = cfg.SEED) -> dict:
     """Intervalo de confianza al 95 % de la métrica en el hold-out temporal."""
-    X, y, meta = matriz["X"], matriz["y"], matriz["meta"]
+    y, meta = matriz["y"], matriz["meta"]
     anio = meta["ANIO"].to_numpy()
     tr, te = np.where(anio <= anio_corte)[0], np.where(anio > anio_corte)[0]
     if len(te) < 10:
         return {}
-    modelo = clone(pipe).fit(X.iloc[tr], y.iloc[tr])
-    pred, proba = predecir(modelo, X.iloc[te], tipo)
+    X_tr, X_te = preparar_fold(matriz, tr, te)
+    modelo = clone(pipe).fit(X_tr, y.iloc[tr])
+    pred, proba = predecir(modelo, X_te, tipo)
 
     rng = np.random.default_rng(seed)
     valores = []
@@ -356,13 +445,14 @@ def predicciones_out_of_fold(matriz: dict, pipe, n_splits: int = cfg.N_FOLDS,
     Predicciones honestas para las figuras de diagnóstico: cada muestra se
     predice con un modelo que nunca la vio (misma partición agrupada que la CV).
     """
-    X, y, grupos, tipo = matriz["X"], matriz["y"], matriz["grupos"], matriz["tipo"]
+    y, grupos, tipo = matriz["y"], matriz["grupos"], matriz["tipo"]
     oof = np.full(len(y), np.nan, dtype=float)
     proba = np.full(len(y), np.nan, dtype=float) if tipo == "clasificacion" else None
 
     for tr, te in generar_folds(y, grupos, tipo, n_splits, seed):
-        modelo = clone(pipe).fit(X.iloc[tr], y.iloc[tr])
-        pred, pr = predecir(modelo, X.iloc[te], tipo)
+        X_tr, X_te = preparar_fold(matriz, tr, te)
+        modelo = clone(pipe).fit(X_tr, y.iloc[tr])
+        pred, pr = predecir(modelo, X_te, tipo)
         oof[te] = np.asarray(pred, dtype=float)
         if proba is not None and pr is not None:
             proba[te] = np.asarray(pr, dtype=float)
@@ -387,13 +477,15 @@ def entrenar_tarea(matriz: dict, tarea: str, tunear: bool = True) -> dict:
     LOG.info("  Resumen CV:\n%s", resumen.round(3).to_string(index=False))
 
     # --- Tuning ligero de los modelos de árboles --------------------------
-    if tunear:
+    if tunear and not matriz.get("historial"):
         for nombre in ("RandomForest", "XGBoost"):
             if nombre in modelos:
                 modelos[nombre] = ajustar_hiperparametros(
                     modelos[nombre], nombre, matriz["X"], matriz["y"],
                     matriz["grupos"], tipo,
                 )
+    elif tunear:
+        LOG.info("  Tuning omitido: el modelo usa hist_unidad calculado por pliegue")
 
     # --- Hold-out temporal ------------------------------------------------
     holdout = holdout_temporal(matriz, modelos)
@@ -406,7 +498,9 @@ def entrenar_tarea(matriz: dict, tarea: str, tunear: bool = True) -> dict:
     mejor_nombre = resumen.iloc[0]["modelo"]
     LOG.info("  Mejor modelo: %s", mejor_nombre)
 
-    final = clone(modelos[mejor_nombre]).fit(matriz["X"], matriz["y"])
+    idx_todos = np.arange(len(matriz["y"]))
+    X_final, _ = preparar_fold(matriz, idx_todos, idx_todos)
+    final = clone(modelos[mejor_nombre]).fit(X_final, matriz["y"])
     joblib.dump(final, cfg.MODELS_DIR / f"{tarea}__{mejor_nombre.replace(' ', '_')}.joblib")
 
     # --- Figuras de diagnóstico con predicciones fuera de fold -------------
@@ -456,7 +550,7 @@ def entrenar_tarea(matriz: dict, tarea: str, tunear: bool = True) -> dict:
             "mejor_modelo": mejor_nombre,
             "metrica_principal": principal,
             "n_muestras": int(len(matriz["y"])),
-            "n_features": int(matriz["X"].shape[1]),
+            "n_features": int(X_final.shape[1]),
             "n_grupos": int(matriz["grupos"].nunique()),
             "resumen_cv": resumen.to_dict(orient="records"),
             "holdout_temporal": holdout.to_dict(orient="records"),
@@ -481,7 +575,9 @@ def entrenar_tarea(matriz: dict, tarea: str, tunear: bool = True) -> dict:
 
 def predecir_dataset(modelo, matriz: dict, tarea: str) -> pd.DataFrame:
     """Predicciones sobre todas las muestras (para el tablero)."""
-    pred, proba = predecir(modelo, matriz["X"], matriz["tipo"])
+    idx = np.arange(len(matriz["y"]))
+    _, X_todos = preparar_fold(matriz, idx, idx)
+    pred, proba = predecir(modelo, X_todos, matriz["tipo"])
     out = matriz["meta"].copy()
     if matriz["tipo"] == "regresion":
         out["pred_log"] = pred
