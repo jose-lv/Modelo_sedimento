@@ -1,20 +1,12 @@
-# MVP · Detección de patrones de contaminación y estimación de riesgo en sedimentos de Moquegua
+# Plataforma web basada en aprendizaje automático para la identificación de patrones de contaminación por metales y la priorización del monitoreo de sedimentos de cuerpos de agua de Moquegua
 
-Implementación ejecutable del plan de tesis **«Modelos de aprendizaje automático
-para identificar patrones de contaminación y estimar el riesgo en sedimentos de
-cuerpos de agua de Moquegua»**, sobre el registro público de monitoreos
-ambientales del OEFA.
+Implementación ejecutable del plan de tesis homónimo, sobre el registro público de monitoreos ambientales del OEFA (matriz **sedimento**). Sigue la metodología de **ciencia del diseño (DSR)** y, dentro de la construcción del componente analítico, **CRISP-DM**.
 
-El objetivo del plan se mantiene intacto: **identificar patrones de
-contaminación y estimar riesgo** con aprendizaje automático, evaluado con
-R²/RMSE/MAE, validación K-fold, interpretación SHAP y localización de zonas
-críticas. Lo que cambia respecto del anteproyecto son las **decisiones técnicas**
-(documentadas en la sección [Decisiones metodológicas](#decisiones-metodológicas)),
-todas trazables a evidencia del propio dataset.
+> **Estado:** MVP funcional y reproducible en local. La sección [9. Estado frente al plan de tesis](#9-estado-frente-al-plan-de-tesis) resume las brechas metodológicas y de evaluación que aún deben cerrarse para cumplir el plan completo.
 
-> **Informe completo:** [`reports/INFORME_PROYECTO.md`](reports/INFORME_PROYECTO.md)
-> · [versión HTML autocontenida](reports/INFORME_PROYECTO.html) (figuras incluidas,
-> lista para imprimir o compartir).
+> **Informe completo:** [`reports/INFORME_PROYECTO.md`](reports/INFORME_PROYECTO.md) · [versión HTML autocontenida](reports/INFORME_PROYECTO.html) · [Resumen del MVP](reports/RESUMEN_MVP.md)
+>
+> **Mapas:** [`reports/mapa_focos.html`](reports/mapa_focos.html) (alterna Moquegua y Perú).
 
 ---
 
@@ -23,28 +15,31 @@ todas trazables a evidencia del propio dataset.
 | Indicador | Valor |
 |---|---|
 | Muestras de sedimento en Moquegua | **394** (2013–2026) |
+| Expedientes de supervisión | **53** |
 | Puntos de muestreo normalizados | **193** |
 | Distritos | Carumas (288), Torata (78), Ichuña (12), Pacocha (7), El Algarrobal (4), Chojata (3), Ilo (2) |
 | Metales del índice (con guía CCME) | As, Cd, Cr, Cu, Hg, Ni, Pb, Zn |
 | PLI mediano | **2.44** |
 | Muestras con PLI > 1 | **79.7 %** |
-| Muestras que exceden ≥ 1 PEL | **66.5 %** |
+| Muestras que exceden ≥ 1 PEL | **66.5 %** (262/394) |
 | Nivel de riesgo *Alto* o *Muy alto* | **66.5 %** (262/394) |
 | Zonas críticas (celdas de 5 × 5 km) | **15**, todas *Muy alto*: 12 en Carumas y 3 en Torata |
-| Mejor modelo (regresión de `log1p(PLI)`) | **XGBoost**, R² = 0.82 ± 0.04 (CV agrupada repetida) |
+| Mejor modelo de regresión de `log1p(PLI)` | **XGBoost**, R²(log) = **0.823 ± 0.043** (CV agrupada repetida) |
+| Mejor modelo de priorización pre-laboratorio | **Random Forest**, ROC-AUC = **0.939 ± 0.023** |
+| Validación temporal (2024–2026) | R²(log) = **0.513** (XGBoost); ROC-AUC = **0.824** (regresión logística) |
+| Sensibilidad sin arsénico | **43 de 63** muestras *Muy alto* salen de esa categoría |
+| Entradas del modelo de priorización | **20**, todas pre-laboratorio (19 base + `hist_unidad`) |
+| Variables más influyentes (SHAP de regresión) | **Fe, Mo, Co, Tl, Sb** |
 
-> Las cifras exactas y actualizadas viven en `reports/tables/` y en
-> `reports/RESUMEN_MVP.md`, que se regeneran con cada ejecución.
+> Las cifras y tablas se regeneran en `reports/tables/`; el resumen corto está en `reports/RESUMEN_MVP.md` y la explicación completa en `reports/INFORME_PROYECTO.md`.
 
 ---
 
 ## 2. Datos
 
-**Fuente.** `data/raw/Monitoreos_SEDIMENTO.csv` — Registro de monitoreos
-ambientales del OEFA (matriz sedimento). 257 092 filas a nivel nacional.
+**Fuente.** `data/raw/Monitoreos_SEDIMENTO.csv` — Registro de monitoreos ambientales del OEFA (matriz sedimento). **257 092 filas** a nivel nacional.
 
-**Filtro a Moquegua.** Se aplica sobre el **primer segmento** de `TXUBIGEO`
-(código de departamento), no sobre el ubigeo completo:
+**Filtro a Moquegua.** Se aplica sobre el **primer segmento** de `TXUBIGEO` (departamento), no sobre el ubigeo completo:
 
 | Etapa | Filas |
 |---|---:|
@@ -53,68 +48,64 @@ ambientales del OEFA (matriz sedimento). 257 092 filas a nivel nacional.
 | Tras reglas de limpieza R1–R10 | 12 254 |
 | Dataset ancho (una fila por muestra) | **394 muestras × 107 columnas** |
 
-**Verificación del filtro.** 66 680 filas nacionales tienen varios ubigeos
-separados por `/`. De ellas, 10 372 mencionan Moquegua pero pertenecen a otra
-región en su primer segmento: son parte de una supervisión que abarca Amazonas,
-Cajamarca, Lambayeque, Loreto y Piura, y sus coordenadas caen fuera de la caja
-UTM 19S de Moquegua (0 de 10 372 dentro). Filtrar por el texto completo habría
-introducido muestras de todo el país.
+**Verificación del filtro.** 66 680 filas nacionales tienen varios ubigeos separados por `/`. De ellas, 10 372 mencionan Moquegua pero pertenecen a otra región en su primer segmento: son parte de una supervisión que abarca Amazonas, Cajamarca, Lambayeque, Loreto y Piura, y sus coordenadas caen fuera de la caja UTM 19S de Moquegua (0 de 10 372 dentro). Filtrar por el texto completo habría introducido muestras de todo el país.
 
-### 2.1 Hallazgo de calidad que cambia el dataset
+### 2.1 Cobertura y calidad
 
-El CSV codifica celdas vacías como `valor = 0` **sin unidad y sin signo**. Son
-*placeholders*, no mediciones. La regla **R5** los elimina:
+- **91 parámetros** numéricos en el dataset ancho.
+- **47 parámetros** con cobertura ≥ 10 % (análisis descriptivo).
+- **39 parámetros** con cobertura ≥ 60 % (candidatos a modelado).
+- `dataset_ancho.csv` tiene una fila por muestra; `dataset_riesgo.csv` añade índices, nivel de riesgo y variables de modelado; `dataset_final.csv` añade clusters y predicciones.
+
+### 2.2 Placeholders y reglas de limpieza
+
+El CSV codifica celdas vacías como `valor = 0` **sin unidad y sin signo**. No son mediciones: la regla **R5** los elimina.
 
 - 14 889 → 12 834 filas (−2 055).
-- Al quitarlos **desaparecen los 208 duplicados conflictivos** (dos valores
-  distintos para la misma muestra y parámetro), sin necesidad de promediar ni
-  descartar muestras.
-- Los valores negativos solo aparecen en pruebas ABA (NNP/RNP) y son
-  físicamente válidos; se conservan. Solo se descartan negativos en las
-  familias de concentración.
+- Al quitarlos desaparecen los **208 duplicados conflictivos** (dos valores distintos para la misma muestra y parámetro), sin promediar ni descartar muestras.
+- Los valores negativos solo aparecen en pruebas ABA (NNP/RNP) y son físicamente válidos; se conservan. Solo se descartan negativos en familias de concentración.
+- La bitácora de reglas R1–R10 está en `reports/tables/log_limpieza.csv`.
 
-### 2.2 Censura (valores bajo el límite de detección)
+### 2.3 Censura (valores bajo el límite de detección)
 
-El porcentaje de censura por parámetro se documenta en
-`reports/tables/censura_por_parametro.csv`. Imputación principal: **LD/2**,
-con análisis de sensibilidad a LD/√2 y LD. Los parámetros con censura > 80 %
-se tratan como binarios (detectado / no detectado).
+El porcentaje de censura por parámetro se documenta en `reports/tables/censura_por_parametro.csv`. Imputación principal: **LD/2**, con análisis de sensibilidad a LD/√2 y LD. Los parámetros con censura > 80 % se tratan como binarios (detectado / no detectado).
+
+> **Pendiente del plan:** incorporar un método formal para datos censurados (p. ej. Kaplan-Meier, ROS, máxima verosimilitud tobística o imputación múltiple; Helsel, 2012) como escenario principal o comparación obligatoria.
 
 ---
 
 ## 3. Decisiones metodológicas
 
-Cada decisión responde a un problema concreto encontrado en los datos.
-
 ### 3.1 Variable objetivo y anti-fuga de datos
 
 El **PLI** se calcula con 8 metales:
 
-```
+```text
 PLI = exp( (1/n) · Σ ln( Cᵢ / Bnᵢ ) )      n ≥ 4 metales
 ```
 
-Si esos metales entran como variables de entrada, el modelo aprende la
-respuesta y las métricas son ficticias. Por eso:
+Si esos metales entran como variables de entrada, el modelo aprende la respuesta y las métricas son ficticias. Por eso:
 
-- **Prohibidos como features**: As, Cd, Cr, Cu, Hg, Ni, Pb, Zn y cualquier
-  columna derivada (`CF_*`, `Igeo_*`, `Bn_*`, `n_metales_sobre_*`).
-- **Permitidos**: litogénicos no normados (Al, Fe, Mn, Ti, …), fisicoquímicos,
-  granulometría, hidrocarburos, coordenadas y tiempo.
-- La regla se verifica en dos lugares: `features.verificar_no_fuga()` (aborta el
-  pipeline) y `tests/test_no_leakage.py` (falla la suite).
+- **Prohibidos como features**: As, Cd, Cr, Cu, Hg, Ni, Pb, Zn y cualquier columna derivada (`CF_*`, `Igeo_*`, `Bn_*`, `n_metales_sobre_*`, `ratio_pel_*`, `PLI`, `RI`, etc.).
+- **Regresión de `log1p(PLI)`**: usa litogénicos no normados, fisicoquímicos, granulometría, hidrocarburos, ratios y coordenadas/tiempo.
+- **Priorización (`excede_pel`)**: usa **solo variables conocidas antes del laboratorio** (ubicación, época, tipo de punto, origen del registro, dummies territoriales) más `hist_unidad` calculado por pliegue. Ninguna concentración de laboratorio entra al modelo.
+- La regla se verifica en `features.verificar_no_fuga()` (aborta el pipeline) y en `tests/test_no_leakage.py` (falla la suite).
 
 ### 3.2 Fondo geoquímico
 
-`Bn` = **percentil 25 local** de cada metal (fondo geogénico de la cuenca).
-Se reporta sensibilidad a P10, P50 y a la corteza de Turekian & Wedepohl (1961).
+**Estado actual del MVP:** `Bn` = **percentil 25 local** de cada metal, con sensibilidad a P10, P25, P50 y a la corteza de Turekian & Wedepohl (1961).
 
-### 3.3 Nivel de riesgo normativo (mejora sobre la guía)
+**Pendiente del plan:** el plan exige un **valor de fondo regional tomado de fuentes publicadas**, no derivado del propio dataset del OEFA, conservando el P25 solo como sensibilidad. Candidatos identificados:
 
-La guía propone clasificar el riesgo por umbrales de PLI. Con estos datos eso es
-inútil: el **79.7 %** de las muestras tiene PLI > 1, así que «riesgo alto» deja
-de discriminar. Se reemplaza por una escala anclada en las guías **CCME
-ISQG/PEL** (valores de efecto umbral y probable):
+- **INGEMMET, Boletín Serie B N.° 43 (Vargas et al., 2017)**, *Prospección geoquímica de segunda fase en la cuenca Tambo*: Cuadro 6.1 con thresholds regionales por dominio litoestratigráfico para As, Cr, Cu, Hg, Ni, Pb y Zn (no incluye Cd; cubre la cuenca Tambo, no Torata ni la zona costera).
+- **GEOCATMIN**, capas **Sedimento de Quebrada BDG / Sedimentos de Quebrada** (idealmente con microdatos para calcular fondo por dominio y verificar Cd).
+- `Geología Regional` de GEOCATMIN para asignar dominio litológico a cada muestra.
+
+El P25 local debe quedar solo como escenario de sensibilidad.
+
+### 3.3 Nivel de riesgo normativo
+
+La guía original proponía clasificar el riesgo por umbrales de PLI. Con estos datos eso no discrimina: el **79.7 %** de las muestras tiene PLI > 1. Se usa una escala anclada en las guías **CCME ISQG/PEL**:
 
 | Nivel | Criterio | Muestras |
 |---|---|---:|
@@ -124,59 +115,50 @@ ISQG/PEL** (valores de efecto umbral y probable):
 | Muy alto | ≥ 3 metales > PEL | 63 |
 | Sin dato | sin metales del índice | 24 |
 
-El PLI se conserva como variable objetivo de regresión y como indicador
-continuo; no como definición de riesgo.
+El PLI se conserva como variable objetivo de regresión y como indicador continuo; no como definición principal de riesgo.
 
 ### 3.4 Variable de clasificación
 
-Se descartó `PLI > 1` (79.7 % positivos, modelo trivialmente optimista) y se usa
-**`excede_pel`**: la muestra supera el PEL de al menos un metal del índice
-(64 % / 36 %, balanceado).
+Se descarta `PLI > 1` (79.7 % positivos, modelo trivialmente optimista) y se usa **`excede_pel`**: la muestra supera el PEL de al menos un metal del índice.
+
+> **Pendiente:** las 24 muestras con `nivel_riesgo = "Sin dato"` tienen actualmente `excede_pel = False` y entran al clasificador. Deben pasar a faltante (`NA`) y excluirse del entrenamiento/evaluación, o documentar explícitamente otra decisión.
 
 ### 3.5 Validación
 
-| Esquema | Para qué |
-|---|---|
-| **GroupKFold repetido (5 semillas)** por `PUNTO_NORMALIZADO` | métricas honestas; un punto nunca cae en train y test a la vez |
-| **Hold-out temporal** (entrena ≤ 2023, prueba 2024–2026) | escenario real: predecir campañas futuras |
-| **Bootstrap 95 %** sobre el hold-out | intervalo de confianza de la métrica |
-| **Permutación** como control de SHAP | verifica que la explicación no dependa de la técnica |
+| Esquema | Para qué | Estado |
+|---|---|---|
+| **GroupKFold repetido (5 semillas)** por `PUNTO_NORMALIZADO` | métricas honestas; un punto nunca cae en train y test a la vez | Implementado |
+| **Hold-out temporal** (entrena ≤ 2023, prueba 2024–2026) | escenario real: predecir campañas futuras | Implementado |
+| **Bootstrap 95 %** sobre el hold-out | intervalo de confianza de la métrica | Implementado |
+| **Permutación** como control de SHAP | verifica que la explicación no dependa de la técnica | Implementado (solo regresión) |
+| Agrupación por **`EXPEDIENTE`** y por unidad espacial definida empíricamente | evitar fuga entre campañas/unidades | **Pendiente** |
+| Validación aleatoria como contraste | mostrar la diferencia frente a la agrupada | **Pendiente** |
+| Baseline de **frecuencia histórica por pliegue** | comparación honesta con el modelo de priorización | **Pendiente** (hoy se usa `DummyClassifier(strategy="prior")`) |
+| Curva de calibración / Brier | evaluar probabilidades del clasificador | **Pendiente** |
 
-`PUNTO_NORMALIZADO` normaliza variantes como `ESP-SED-01` → `ESP-SED-1` para
-evitar fuga espacial entre nombres equivalentes.
+`PUNTO_NORMALIZADO` normaliza variantes como `ESP-SED-01` → `ESP-SED-1` para evitar fuga espacial entre nombres equivalentes.
 
 ### 3.6 Guías de calidad
 
-`config/guias_calidad.csv` contiene ISQG/PEL de CCME para 20 parámetros. CCME no
-publica valor para **níquel**, así que se complementa con **NOAA ERL/ERM**
-(20.9 / 51.6 mg/kg) y se deja explícito en la columna `fuente`.
+`config/guias_calidad.csv` contiene ISQG/PEL de CCME para 20 parámetros. CCME no publica valor para **níquel**, así que se complementa con **NOAA ERL/ERM** (20.9 / 51.6 mg/kg) y se deja explícito en la columna `fuente`.
 
 ### 3.7 Dos definiciones de «metal dominante»
 
-El dataset conserva dos lecturas complementarias, y conviene no confundirlas:
-
 | Columna | Definición | Para qué sirve |
 |---|---|---|
-| `metal_dominante` | argmax del **factor de contaminación** `CF = C / Bn` | Detectar anomalías respecto al fondo geoquímico local |
-| `metal_dominante_normativo` | argmax de `C / PEL` (o `C / ISQG` si el metal no tiene PEL) | Responder a la pregunta regulatoria: qué metal presiona más la norma |
+| `metal_dominante` | argmax del **factor de contaminación** `CF = C / Bn` | Detectar anomalías respecto al fondo geoquímico |
+| `metal_dominante_normativo` | argmax de `C / PEL` (o `C / ISQG` si el metal no tiene PEL) | Responder qué metal presiona más la norma |
 
-El CF sobrepondera metales con fondo muy bajo (p. ej. Hg): una concentración
-absoluta pequeña puede producir un CF alto. Por eso el **ranking de puntos, las
-zonas críticas y el mapa** usan `metal_dominante_normativo`; el CF se mantiene
-como indicador de enriquecimiento relativo.
+El CF sobrepondera metales con fondo muy bajo (p. ej. Hg). Por eso el **ranking de puntos, las zonas críticas y el mapa** usan `metal_dominante_normativo`; el CF se mantiene como indicador de enriquecimiento relativo.
 
 ### 3.8 Mapas interactivos: Moquegua y Perú
 
-`reports/mapa_focos.html` es un **envoltorio** con un botón para alternar entre
-el mapa de Moquegua y el de todo el Perú. Cada alcance conserva su mapa
-individual, autocontenido (Folium + Leaflet), con todos sus controles:
+`reports/mapa_focos.html` es un **envoltorio** con un botón para alternar entre el mapa de Moquegua y el de todo el Perú. Cada alcance conserva su mapa individual, autocontenido (Folium + Leaflet):
 
-- `reports/mapa_focos_moquegua.html` — MVP original.
+- `reports/mapa_focos_moquegua.html` — MVP de Moquegua.
 - `reports/peru/mapa_focos.html` — las 23 regiones del OEFA.
 
-El mapa base es el lienzo claro de Esri con etiquetas de referencia; se evita
-OpenStreetMap porque bloquea sus teselas cuando el HTML se abre con `file://`.
-El panel superior derecho permite cambiar la variable que colorea los puntos:
+El mapa base es el lienzo claro de Esri con etiquetas de referencia; se evita OpenStreetMap porque bloquea teselas cuando el HTML se abre con `file://`. El panel superior derecho permite cambiar la variable que colorea los puntos:
 
 | Grupo | Capas |
 |---|---|
@@ -186,35 +168,15 @@ El panel superior derecho permite cambiar la variable que colorea los puntos:
 
 Decisiones de lectura:
 
-- **Un solo conjunto de marcadores.** El mapa pinta los puntos una vez y los
-  recolorea desde JavaScript. Antes se duplicaban siete capas con popups; con
-  el Perú completo eso habría producido un archivo de decenas de MB. Ahora el
-  mapa nacional pesa unos pocos MB y sigue mostrando los siete modos.
-- **Coordenadas por zona UTM.** El Perú abarca las zonas 17S, 18S y 19S. Cada
-  fila se proyecta con su propio `TXZONA`; usar una sola zona modal desplazaría
-  cientos de kilómetros los puntos de las otras zonas.
-- **Clusters ≠ riesgo.** La paleta de clusters es distinta de la escala CCME y
-  la leyenda lo advierte: un cluster describe una firma química (p. ej.
-  Sb–Pb–As–Mo), no un nivel de peligro.
-- **Predicciones honestas.** Para las muestras con predicción fuera de fold
-  (OOF) se usa esa predicción; si el archivo OOF no está disponible, se usa la
-  del modelo final y el popup indica `modelo final (in-sample)`. El PLI OOF se
-  convierte de `log1p` con `expm1` antes de mapearlo.
-- **Anomalías.** La casilla superpone anillos negros discontinuos
-  (Isolation Forest, percentil 95). Una anomalía química no equivale a riesgo
-  alto; puede ser un valor atípico de un metal no normado.
-- **Celdas de 5 × 5 km.** Se pueden mostrar las 15 celdas críticas o todas las
-  celdas con datos. En el Perú el código incluye la zona UTM
-  (`18_74_1633`) para que dos celdas de zonas distintas no colisionen; la
-  geometría se reconstruye con las cuatro esquinas UTM y se reproyecta a
-  lat/lon, no como un rectángulo aproximado.
-- **Trazabilidad.** El popup muestra muestra, distrito, fecha, nivel CCME, PLI,
-  RI, metales sobre PEL/ISQG, metal dominante normativo, metal enriquecido por
-  CF, clusters, anomalía, predicciones y la fuente de cada predicción.
+- **Un solo conjunto de marcadores.** El mapa pinta los puntos una vez y los recolorea desde JavaScript; con el Perú completo el archivo sigue pesando pocos MB.
+- **Coordenadas por zona UTM.** El Perú abarca zonas 17S, 18S y 19S; cada fila se proyecta con su `TXZONA`.
+- **Clusters ≠ riesgo.** La paleta de clusters es distinta de la escala CCME; un cluster describe una firma química, no un nivel de peligro.
+- **Predicciones honestas.** Para muestras con predicción fuera de fold (OOF) se usa esa predicción; si no existe, el popup indica `modelo final (in-sample)`.
+- **Anomalías.** La casilla superpone anillos negros discontinuos (Isolation Forest, percentil 95).
+- **Celdas de 5 × 5 km.** Se muestran las 15 celdas críticas o todas las celdas con datos. En Perú el código incluye la zona UTM (`18_74_1633`).
+- **Trazabilidad.** El popup muestra muestra, distrito, fecha, nivel CCME, PLI, RI, metales sobre PEL/ISQG, metal dominante normativo, metal enriquecido por CF, clusters, anomalía, predicciones y fuente de cada predicción.
 
-El tablero de Streamlit mantiene la vista simple por riesgo normativo y el
-mismo popup enriquecido; el botón de descarga entrega el HTML completo con
-todas las capas.
+El tablero de Streamlit mantiene la vista simple por riesgo normativo y el mismo popup enriquecido; el botón de descarga entrega el HTML completo con todas las capas.
 
 ### 3.9 ¿Con qué CSV se entrenan los modelos?
 
@@ -224,27 +186,36 @@ El modelo **no** se entrena directamente con el CSV crudo del OEFA. La cadena es
 |---|---|
 | `data/raw/Monitoreos_SEDIMENTO.csv` | Registro crudo del OEFA (no se modifica). |
 | `data/processed/dataset_ancho.csv` | Una fila por muestra, parámetros homologados (sin índices). |
-| **`data/processed/dataset_riesgo.csv`** | **Insumo del modelado**: muestra + índices + nivel de riesgo + features. |
+| **`data/processed/dataset_riesgo.csv`** | **Insumo del modelado**: muestra + índices + nivel de riesgo + variables de modelado. |
 | `data/processed/dataset_final.csv` | `dataset_riesgo` + clusters + predicciones; es el que consume el tablero. |
 
-En el código, `features.construir_matriz(riesgo, tarea, cobertura)` toma
-`dataset_riesgo` (en memoria) y construye `X`/`y`; `models.entrenar_tarea`
-entrena con esa matriz. Para el alcance Perú, el insumo equivalente es
-`data/processed/peru/dataset_riesgo.csv` y el producto final es
-`data/processed/peru/dataset_final.csv`.
+Para el alcance Perú, los artefactos equivalentes están en `data/processed/peru/`, `models/peru/` y `reports/peru/`.
+
+### 3.10 Patrones y anomalías
+
+Se aplican **K-Means** y **GMM** sobre concentraciones transformadas (sin índices, coordenadas ni año), más **Isolation Forest** para anomalías. K-Means usa k = 6 y GMM k = 8; los dos primeros componentes explican 34.9 % de la varianza. Los clusters describen asociaciones químicas, no fuentes comprobadas.
+
+> **Pendiente:** evaluar la estabilidad de los clusters (bootstrap/subsampling, ARI/AMI, consenso) y justificar `k` también por estabilidad.
+
+### 3.11 Explicabilidad y calibración
+
+SHAP y permutación se calculan actualmente sobre la **regresión del PLI** (variables litogénicas/contexto), no sobre el clasificador de priorización.
+
+> **Pendiente:** SHAP/permutación del modelo de priorización (`clasificacion_riesgo`) y calibración del clasificador (curva de confiabilidad, Brier/ECE).
 
 ---
 
 ## 4. Estructura del proyecto
 
-```
-pmv/
-├── run_pipeline.py            # orquestador único (CRISP-DM)
+```text
+Modelo_sedimento/
+├── run_pipeline.py            # orquestador único (DSR / CRISP-DM)
 ├── requirements.txt
 ├── config/
 │   ├── parametros.csv         # equivalencias de parámetros OEFA → nombre estándar
 │   ├── guias_calidad.csv      # ISQG/PEL (CCME + complemento NOAA)
-│   └── run_config.json        # semillas, versiones, sha256 del CSV
+│   ├── run_config.json        # semillas, versiones, sha256 del CSV
+│   └── peru/                  # configuración y guías del alcance Perú
 ├── data/
 │   ├── raw/                   # CSV original del OEFA (no se modifica)
 │   ├── interim/               # caché de la carga filtrada (Moquegua)
@@ -254,10 +225,10 @@ pmv/
 ├── src/
 │   ├── config.py              # decisiones centrales, rutas y alcances
 │   ├── load.py                # carga + filtro departamental opcional
-│   ├── parametros.py          # homologación de nombres
+│   ├── parametros.py          # homologación de nombres y unidades
 │   ├── clean.py               # reglas R1–R10 con bitácora
 │   ├── features.py            # cobertura, derivadas, matriz anti-fuga
-│   ├── indices.py             # Igeo, CF, PLI, RI, nivel_riesgo, sensibilidad
+│   ├── indices.py             # CF, Igeo, PLI, RI, nivel_riesgo, sensibilidad
 │   ├── models.py              # pipelines, CV agrupada, hold-out, bootstrap
 │   ├── patterns.py            # K-Means, GMM, PCA, Isolation Forest
 │   ├── explain.py             # SHAP + permutación
@@ -266,13 +237,13 @@ pmv/
 │   ├── report.py              # mapas, ranking, resumen, checklist
 │   └── utils.py               # logging, guardado, hashing
 ├── app/streamlit_app.py       # tablero (5 pantallas)
-├── notebooks/                 # 01–05, narrativa de la tesis
-├── tests/                     # anti-fuga, índices y mapa
+├── notebooks/                 # 01–05, narrativa exploratoria
+├── tests/                     # 30 pruebas: anti-fuga, índices, alcance y mapa
 └── reports/
     ├── figures/               # PNG del alcance Moquegua
     ├── tables/                # CSV/JSON del alcance Moquegua
     ├── logs/                  # bitácoras de ejecución
-    ├── mapa_focos.html        # envoltorio con el botón Moquegua / Perú
+    ├── mapa_focos.html        # envoltorio con botón Moquegua / Perú
     ├── mapa_focos_moquegua.html
     ├── RESUMEN_MVP.md
     ├── INFORME_PROYECTO.md|html
@@ -319,34 +290,22 @@ python -m pytest -q
 |---|---|
 | `--alcance {moquegua,peru}` | elige el alcance; por defecto `moquegua` |
 | `--sin-cache` | ignora la caché intermedia y relee el CSV crudo |
-| `--sin-tunear` | omite `RandomizedSearchCV` (más rápido, métricas iguales) |
+| `--sin-tunear` | omite `RandomizedSearchCV` (más rápido) |
 | `--sin-patrones` | omite clustering y anomalías |
 | `--solo-datos` | se detiene antes del modelado |
 | `--solo-mapa` | regenera mapa individual y envoltorio desde artefactos |
 
-**Alcance Perú.** No aplica filtro departamental: conserva todas las muestras
-de la matriz `Sedimento`. Usa un fondo geoquímico nacional (P25 de todo el
-país), coordenadas por zona UTM (17S/18S/19S) y celdas de 5 × 5 km con la zona
-en el identificador. No sobrescribe ningún artefacto de Moquegua.
+**Alcance Perú.** No aplica filtro departamental: conserva todas las muestras de la matriz `Sedimento`. Usa un fondo geoquímico nacional (P25 de todo el país), coordenadas por zona UTM (17S/18S/19S) y celdas de 5 × 5 km con la zona en el identificador. No sobrescribe artefactos de Moquegua. El fondo nacional también es provisional frente al requisito del plan.
 
-**Ruta del CSV.** Por defecto `data/raw/Monitoreos_SEDIMENTO.csv`; se puede
-sobreescribir con la variable de entorno `OEFA_CSV`.
+**Ruta del CSV.** Por defecto `data/raw/Monitoreos_SEDIMENTO.csv`; se puede sobreescribir con la variable de entorno `OEFA_CSV`.
 
-**Nota para clones desde GitHub.** El CSV crudo (~98 MB) y los archivos
-intermedios **no se versionan** por tamaño (están en `.gitignore`). Descarga
-`Monitoreos_SEDIMENTO.csv` del portal de datos abiertos del OEFA y guárdalo en
-`data/raw/`. Sin ese archivo el pipeline se detiene en el paso 1. Los artefactos
-de `data/processed/`, `models/` y `reports/` sí se incluyen, de modo que el
-tablero funciona sin reentrenar.
+**Nota para clones desde GitHub.** El CSV crudo (~98 MB) y los archivos intermedios **no se versionan** por tamaño (están en `.gitignore`). Descarga `Monitoreos_SEDIMENTO.csv` del portal de datos abiertos del OEFA y guárdalo en `data/raw/`. Sin ese archivo el pipeline se detiene en el paso 1. Los artefactos de `data/processed/`, `models/` y `reports/` sí se incluyen, de modo que el tablero funciona sin reentrenar.
 
 ---
 
 ## 6. Modelos
 
-Se comparan cuatro enfoques por tarea: *baseline* (media/prior), modelo lineal
-regularizado, Random Forest y XGBoost. La imputación y el escalado viven
-**dentro** del `Pipeline`, de modo que nunca se filtran estadísticos del test al
-train.
+Se comparan cuatro enfoques por tarea: *baseline*, modelo lineal regularizado, Random Forest y XGBoost. La imputación y el escalado viven **dentro** del `Pipeline`, de modo que nunca se filtran estadísticos del test al train.
 
 ### 6.1 Regresión de `log1p(PLI)`
 
@@ -357,65 +316,36 @@ train.
 | Ridge | 0.675 ± 0.087 | 0.354 | 0.279 | 0.606 |
 | Media (baseline) | −0.031 ± 0.050 | 0.640 | 0.535 | −0.085 |
 
-n = 357 muestras, 45 variables, 25 evaluaciones (5 folds × 5 semillas).
+n = 357 muestras, 45 variables, 170 grupos espaciales, 25 evaluaciones (5 folds × 5 semillas).
 
-**Diagnóstico fuera de fold** (una predicción por muestra, sin que el modelo la
-haya visto): **R² = 0.841**. En el **hold-out temporal** (2024–2026) el R² cae a
-**0.547** (media bootstrap 0.536; IC 95 % **[0.300, 0.721]**), que es la cifra
-honesta para predecir campañas futuras. Ambas se guardan en
-`reports/tables/resumen_modelo_regresion_pli.json` y alimentan
-`13_predicho_vs_real.png`.
+**Diagnóstico fuera de fold:** R² = **0.843**. En el **hold-out temporal** (2024–2026): XGBoost R²(log) = **0.513**, RMSE(log) = 0.354, MAE(log) = 0.257; media bootstrap = **0.503 [0.232, 0.724]** (n train/test = 308/49). En este pliegue Ridge obtiene R²(log) = 0.570.
 
-### 6.2 Clasificación de `excede_pel`
+### 6.2 Clasificación de `excede_pel` (priorización pre-laboratorio)
 
 | Modelo | F1 | ROC-AUC | PR-AUC | Balanced accuracy |
 |---|---:|---:|---:|---:|
-| **XGBoost** | **0.961 ± 0.021** | 0.964 ± 0.028 | 0.980 | 0.929 |
-| Random Forest | 0.955 ± 0.020 | **0.971 ± 0.024** | 0.984 | 0.912 |
-| Regresión logística | 0.919 ± 0.035 | 0.940 ± 0.033 | 0.973 | 0.898 |
-| Prior (baseline) | 0.845 ± 0.030 | 0.500 | 0.732 | 0.500 |
+| **Random Forest** | 0.922 ± 0.030 | **0.939 ± 0.023** | 0.965 | 0.898 |
+| XGBoost | 0.916 ± 0.024 | 0.937 ± 0.019 | **0.967** | 0.882 |
+| Regresión logística | 0.904 ± 0.032 | 0.918 ± 0.036 | 0.950 | 0.893 |
+| Prior (baseline) | 0.800 ± 0.018 | 0.500 | 0.666 | 0.500 |
 
-n = 357, 45 variables, 25 evaluaciones. El rendimiento es alto porque los
-litogénicos de contexto (Fe, Al, Mn) covarían con la carga metálica de origen
-minero; **no hay fuga** —ninguno de los 8 metales del índice entra como
-entrada—, pero conviene leerlo como *capacidad de discriminar con proxies* y no
-como prueba de causalidad. El baseline *prior* alcanza F1 = 0.845 porque predice
-siempre la clase mayoritaria (73 % de las muestras modeladas); por eso el F1 se
-reporta junto al balanced accuracy.
+n = 394, **20 variables pre-laboratorio** (19 base + `hist_unidad` calculado por pliegue), 193 grupos espaciales, 25 evaluaciones.
 
-**Fuera de fold**: ROC-AUC = **0.967**. En el hold-out temporal, ROC-AUC =
-**0.946** con IC 95 % **[0.872, 0.993]**.
+**Fuera de fold:** ROC-AUC = **0.938**. En el **hold-out temporal** (2024–2026, n train/test = 331/63): regresión logística ROC-AUC = **0.824**; Random Forest ROC-AUC = **0.798 [0.679, 0.909]**.
 
-### 6.3 Interpretación
+El rendimiento del clasificador es alto porque el historial de la unidad espacial y el contexto territorial resumen patrones persistentes de excedencia. No usa ninguna concentración de laboratorio de la misma muestra; aun así, debe leerse como **capacidad de priorizar puntos a muestrear**, no como prueba de causalidad.
 
-Las cinco variables que más empujan la predicción del PLI son **Fe, Mo, Co, Tl y
-Sb**, seguidas de `ratio_Ca_Mg`, Al, la coordenada Norte, B y K. La concordancia
-con la importancia por permutación es **9 de 10**, de modo que la explicación no
-depende de la técnica.
+### 6.3 Interpretación (regresión del PLI)
 
-La lectura geoquímica es coherente con un sistema mineralizado de tipo
-pórfido/epitermal: Fe como fase portadora (óxidos/sulfuros) y Mo-Co-Tl-Sb como
-elementos trazadores de alteración hidrotermal. Ninguno de los 8 metales que
-componen el PLI entra al modelo, así que la señal proviene del contexto
-litogénico y no de una fuga.
+Las variables que más empujan la predicción del PLI son **Fe, Mo, Co, Tl y Sb** (con `ratio_Ca_Mg` también entre las primeras). La concordancia con la importancia por permutación es **9 de 10**.
 
-`reports/tables/shap_importancia_regresion_pli.csv` y
-`reports/tables/importancia_permutacion_regresion_pli.csv` contienen el ranking
-completo. `reports/tables/resumen_shap_regresion_pli.json` guarda las muestras
-críticas y la concordancia top-10 entre ambas técnicas.
+La lectura geoquímica es coherente con un sistema mineralizado de tipo pórfido/epitermal: Fe como fase portadora y Mo-Co-Tl-Sb como trazadores de alteración hidrotermal. Ninguno de los 8 metales que componen el PLI entra al modelo.
+
+`reports/tables/shap_importancia_regresion_pli.csv`, `reports/tables/importancia_permutacion_regresion_pli.csv` y `reports/tables/resumen_shap_regresion_pli.json` contienen el detalle.
 
 ### 6.4 Zonas críticas
 
-Las 394 muestras se agregaron en celdas UTM de **5 × 5 km** y se ordenaron por
-severidad normativa, **límite inferior del IC 95 % de Wilson** del porcentaje de
-muestras en *Alto/Muy alto*, número de puntos y PLI mediano. El IC de Wilson
-evita que una celda con una sola muestra al 100 % desplace a una zona con
-decenas de puntos y 95 % de excedencia. Las 15 celdas del ranking son **todas
-*Muy alto*** y cubren **230 muestras (58 %)**: **12 en Carumas** y **3 en
-Torata**. El metal de mayor presión normativa es el **arsénico en 12 celdas**,
-con plomo en `63_1622` y cobre en `62_1622` y `64_1621` (las tres en Torata).
-
-Las zonas más persistentes son:
+Las 394 muestras se agregaron en celdas UTM de **5 × 5 km** y se ordenaron por severidad normativa, **límite inferior del IC 95 % de Wilson** del porcentaje de muestras en *Alto/Muy alto*, número de puntos y PLI mediano. Las 15 celdas del ranking son **todas *Muy alto*** y cubren **230 muestras (58 %)**: **12 en Carumas** y **3 en Torata**. El metal de mayor presión normativa es el **arsénico en 12 celdas**, con plomo en `63_1622` y cobre en `62_1622` y `64_1621` (Torata).
 
 | Celda | Distrito | Muestras | Puntos | PLI mediano | % alto/muy alto | IC95 inferior |
 |---|---|---:|---:|---:|---:|---:|
@@ -424,14 +354,9 @@ Las zonas más persistentes son:
 | `70_1634` | Carumas | 24 | 14 | 4.11 | 100 | 86.2 |
 | `72_1632` | Carumas | 19 | 10 | 3.69 | 100 | 83.2 |
 
-La celda con PLI mediano más alto (`62_1636`, 14.3) tiene una sola muestra: es
-un indicio, no prevalencia de zona. Por eso el orden usa el IC95 inferior y
-desempata por número de puntos y PLI mediano, no por el máximo aislado.
+La tabla completa está en `reports/tables/zonas_criticas.csv`. La celda con PLI mediano más alto (`62_1636`, 14.3) tiene una sola muestra: es un indicio, no prevalencia de zona.
 
-El contraste entre definiciones justifica la decisión de la sección 3.7: por
-factor de contaminación el metal dominante sería **mercurio en 113 muestras**
-(arsénico en 91), pero por presión normativa es **arsénico en 285** y cobre en
-56. El ranking, las zonas y el mapa usan la segunda lectura.
+**Sensibilidad sin arsénico.** Al excluir el arsénico del índice, el PLI mediano baja de 2.445 a 2.134, el porcentaje que supera algún PEL cae de 66.5 % a 41.4 % y las muestras *Muy alto* pasan de 63 a 20 (**43 salen de esa categoría**; 178 cambian de nivel; Spearman = 0.970). Ver `reports/tables/sensibilidad_sin_arsenico.csv`.
 
 ---
 
@@ -440,87 +365,81 @@ factor de contaminación el metal dominante sería **mercurio en 113 muestras**
 `streamlit run app/streamlit_app.py` abre cinco pantallas:
 
 1. **Resumen** — KPIs, distribución del nivel de riesgo, metales sobre PEL.
-2. **Mapa** — puntos coloreados por nivel normativo, con filtros laterales.
-3. **Ranking** — puntos críticos ordenados por severidad y PLI, con el metal de
-   mayor presión normativa (`metal_dominante_normativo`), el metal más
-   enriquecido respecto al fondo (`metal_enriquecido_cf`), la variable SHAP
-   dominante, las **zonas críticas** por celda de 5 × 5 km y la exploración de
-   una muestra.
-4. **Modelo** — métricas de CV, hold-out temporal, IC bootstrap, SHAP y control
-   por permutación.
-5. **Datos** — explorador con vistas por grupo de columnas, calidad de datos y
-   descarga del subconjunto filtrado.
+2. **Mapa** — puntos coloreados por nivel normativo, con filtros laterales, popup enriquecido y descarga del HTML completo.
+3. **Ranking** — puntos críticos ordenados por severidad y PLI, con metal de mayor presión normativa, metal más enriquecido por CF, variable SHAP dominante, zonas críticas y exploración de una muestra.
+4. **Modelo** — métricas de CV, hold-out temporal, IC bootstrap, SHAP y control por permutación.
+5. **Datos** — explorador con vistas por grupo de columnas, calidad de datos y descarga del subconjunto filtrado.
 
-El tablero es **de solo lectura**: consume los artefactos del pipeline.
+El tablero es **de solo lectura**: consume los artefactos del pipeline. **Pendiente:** desplegarlo en un entorno accesible públicamente y medir tiempos de respuesta.
 
 ---
 
-## 8. Pruebas
+## 8. Pruebas y calidad
 
 ```bash
-python -m pytest -q     # 23 pruebas
+python -m pytest -q     # 30 pruebas
 ```
 
-- `tests/test_no_leakage.py` — los 8 metales del índice y sus derivadas nunca
-  entran como features; `verificar_no_fuga` aborta; ninguna feature reproduce el
-  PLI (|r| < 0.95).
-- `tests/test_indices.py` — PLI = media geométrica de CF, Igeo = log2(CF/1.5),
-  RI ponderado por toxicidad, mínimo de 4 metales, cortes de nivel, coherencia
-  PEL > ISQG en las guías.
-- `tests/test_report.py` — las zonas se agregan y ordenan por severidad;
-  `top=None` devuelve todas las celdas; el ranking usa
-  `metal_dominante_normativo` y conserva el CF como columna aparte; la geometría
-  de 5 × 5 km usa cuatro esquinas UTM; el mapa genera capas, leyendas y
-  controles; las predicciones se unen por `id_muestra`.
+- `tests/test_no_leakage.py` — los 8 metales del índice y sus derivadas nunca entran como features; `verificar_no_fuga` aborta; ninguna feature reproduce el PLI (|r| < 0.95).
+- `tests/test_indices.py` — PLI = media geométrica de CF, Igeo = log2(CF/1.5), RI ponderado por toxicidad, mínimo de 4 metales, cortes de nivel, coherencia PEL > ISQG en las guías.
+- `tests/test_report.py` — zonas agregadas y ordenadas por severidad; `top=None` devuelve todas las celdas; ranking con `metal_dominante_normativo`; geometría de celdas UTM; capas del mapa; unión de predicciones por `id_muestra`.
+- `tests/test_alcance.py` — coherencia del alcance Perú y sus configuraciones.
+
+**Pendiente para evaluación ISO/IEC 25010:** cobertura ≥ 70 % (`pytest-cov`), análisis estático, pruebas de integración y de los módulos de carga/limpieza/features/modelos/patrones/explicación, reglas de rango plausible y medición de tiempos de respuesta.
 
 ---
 
-## 9. Limitaciones
+## 9. Estado frente al plan de tesis
 
-1. **Muestreo no probabilístico.** Las campañas del OEFA priorizan zonas de
-   influencia minera; los porcentajes no son prevalence poblacional.
-2. **Datos censurados.** La imputación LD/2 es estándar pero introduce sesgo;
-   por eso se reporta el análisis de sensibilidad.
-3. **Fondo geoquímico.** El P25 local es una aproximación; no sustituye un
-   estudio de línea base con testigos de referencia.
-4. **Deriva temporal.** El hold-out 2024–2026 tiene pocas muestras; el IC
-   bootstrap es obligatorio para leerlo.
-5. **Causalidad.** SHAP explica el modelo, no el mecanismo ambiental. Las
-   hipótesis de causa requieren verificación de campo.
-6. **Resolución espacial.** 193 puntos para todo un departamento; el mapa
-   interpola visualmente, no genera superficies de riesgo continuas.
+### Ya cubierto por el MVP
+
+- Pipeline de un comando con bitácora R1–R10 y manejo de censura LD/2 con sensibilidad.
+- Nivel de riesgo ISQG/PEL y análisis de sensibilidad sin arsénico.
+- K-Means, GMM e Isolation Forest; tres algoritmos comparados en cada tarea supervisada.
+- Validación agrupada por punto, hold-out temporal, bootstrap y anti-fuga automatizado.
+- SHAP + permutación en la regresión del PLI.
+- Mapa interactivo, tablero local, alcance Perú y 30 pruebas.
+- Predictores de priorización exclusivamente pre-laboratorio e historial por pliegue sin fuga.
+
+### Brechas por cerrar
+
+| Requisito del plan | Estado actual | Acción necesaria |
+|---|---|---|
+| Fondo regional de fuente publicada | P25 local como principal | Usar fondo publicado (p. ej. INGEMMET Tambo/GEOCATMIN) para los 8 metales; resolver Cd y cobertura de Torata/Ilo; dejar P25 como sensibilidad |
+| Contexto: cuenca y distancia a componentes mineros | Ausentes | Integrar capas oficiales (ANA/IGN/MINEM/GEOCATMIN) y añadirlas a `FEATURES_PRELAB` |
+| Validación por expediente y unidad espacial empírica | Solo por punto | Definir/justificar la unidad espacial, validar por `EXPEDIENTE` y por esa unidad, y reportar contraste con validación aleatoria |
+| Baseline de frecuencia histórica por pliegue | `DummyClassifier` prior | Implementar baseline de tasa histórica de la unidad calculada solo con train de cada pliegue |
+| SHAP del modelo de priorización | Solo regresión del PLI | Calcular SHAP/permutación también para `clasificacion_riesgo` |
+| Calibración del clasificador | Ausente | Curva de confiabilidad/reliability, Brier, ECE o pendiente/intercepto |
+| Etiqueta `excede_pel` en muestras sin metales | 24 `Sin dato` con `False` | Pasar a `NA` y excluirlas del clasificador (o documentar decisión) |
+| Censura formal (Helsel, 2012) | Solo sustitución LD | Implementar Kaplan-Meier/ROS/MLE/IM y comparar |
+| Estabilidad de clusters | No medida | Bootstrap/subsampling, ARI/AMI y consenso; justificar `k` |
+| Requisitos, arquitectura y diccionario de datos | Ausentes | Crear documentos en `docs/` con trazabilidad y atributos ISO/IEC 25010 |
+| Evaluación ISO/IEC 25010 | Sin métricas | Cobertura ≥ 70 %, análisis estático, pruebas de integración y medición de tiempos |
+| Visor desplegado | Solo local | Desplegar Streamlit/mapa y documentar URL e instrucciones |
+| Reproducibilidad en entorno limpio y otra región sin cambiar código | Parcial (`--alcance peru`) | Documentar corrida limpia y parametrizar alcance regional sin editar `config.py` |
+| Validez externa | Ausente | Contrastar focos con De los Santos Valladares et al. (2022), INDECI-COEN (2024) y Contraloría (2024) |
+| Tesis y artículo científico | Ausentes | Redactar manuscrito de tesis y artículo, y registrar envío |
 
 ---
 
-## 10. Diferencias con el plan de tesis
+## 10. Limitaciones
 
-El plan estima **270 muestras y 29 metales**. El CSV vigente entrega **394
-muestras útiles y 83 parámetros estándar** (47 con cobertura ≥ 10 % y 39 con
-cobertura ≥ 60 %, suficiente para modelar). No se recortó el dataset para forzar
-la cifra del plan: se reporta el tamaño real y se documenta la diferencia. El
-objetivo, las métricas, la validación K-fold, SHAP y la localización de zonas
-críticas se mantienen.
-
-Mejoras incorporadas sobre la guía de implementación:
-
-| Guía original | Implementación |
-|---|---|
-| Riesgo por umbral de PLI | Nivel normativo CCME ISQG/PEL (0–3) |
-| K-fold simple | GroupKFold repetido por punto + hold-out temporal + bootstrap |
-| Sin control anti-fuga explícito | Barrera dura + prueba automatizada |
-| SHAP sin contraste | SHAP + importancia por permutación |
-| Un solo fondo geoquímico | P25 principal + sensibilidad P10/P50/corteza |
-| Sin tratamiento de placeholders | Regla R5 que elimina 2 055 filas espurias |
-| Sin censura documentada | % de censura por parámetro y sensibilidad |
-| Focos críticos solo como puntos | Ranking de puntos **y** zonas críticas por celda de 5 × 5 km |
+1. **Muestreo no probabilístico.** Las campañas del OEFA priorizan zonas de influencia minera; los porcentajes no son prevalencia poblacional.
+2. **Datos censurados.** La imputación LD/2 es estándar pero introduce sesgo; por eso se reporta el análisis de sensibilidad. Falta un método formal.
+3. **Fondo geoquímico provisional.** El P25 local no es un fondo publicado y el plan exige reemplazarlo; además el resultado depende del fondo elegido para valores absolutos.
+4. **Deriva temporal.** El hold-out 2024–2026 tiene 49 muestras (regresión) y 63 (clasificación); el IC bootstrap es obligatorio para leerlo.
+5. **Causalidad.** SHAP explica el modelo, no el mecanismo ambiental. Las hipótesis de causa requieren verificación de campo.
+6. **Resolución espacial.** 193 puntos para todo un departamento; el mapa muestra puntos y celdas, no superficies continuas de riesgo. El tamaño de celda aún no tiene justificación empírica.
+7. **Clusters y arsénico.** Los clusters tienen separación moderada y estabilidad no cuantificada; al excluir arsénico 43 de 63 muestras *Muy alto* cambian de nivel.
+8. **Contexto incompleto.** Faltan cuenca y distancia a componentes mineros en el modelo de priorización.
+9. **Dependencia del historial.** El clasificador se apoya en `hist_unidad`; su desempeño debe interpretarse como priorización, no como diagnóstico químico.
 
 ---
 
 ## 11. Reproducibilidad
 
-`config/run_config.json` registra en cada ejecución: fecha, versiones de Python,
-pandas, numpy y scikit-learn, semillas (`42, 7, 2026, 1234, 99`), número de
-folds, sha256 del CSV crudo y todas las decisiones numéricas.
+`config/run_config.json` registra en cada ejecución: fecha, versiones de Python, pandas, numpy y scikit-learn, semillas (`42, 7, 2026, 1234, 99`), número de folds, sha256 del CSV crudo, método de censura, percentil de fondo, metales del índice, umbrales de cobertura y año de corte temporal.
 
 ```bash
 python run_pipeline.py --sin-cache   # reconstrucción total desde el CSV
@@ -530,14 +449,11 @@ python run_pipeline.py --sin-cache   # reconstrucción total desde el CSV
 
 ## 12. Referencias metodológicas
 
-- Hakanson, L. (1980). An ecological risk index for aquatic pollution control.
-  *Water Research*, 14(8), 975–1001.
-- Müller, G. (1969). Index of geoaccumulation in sediments of the Rhine River.
-  *GeoJournal*, 2(3), 108–118.
-- CCME (1999–2002). *Canadian Sediment Quality Guidelines for the Protection of
-  Aquatic Life* — ISQG/PEL de agua dulce.
-- Turekian, K. K. & Wedepohl, K. H. (1961). Distribution of the elements in
-  some major units of the Earth's crust. *GSA Bulletin*, 72(2), 175–192.
-- Lundberg, S. M. & Lee, S.-I. (2017). A unified approach to interpreting model
-  predictions. *NeurIPS*.
+- Hakanson, L. (1980). An ecological risk index for aquatic pollution control. *Water Research*, 14(8), 975–1001.
+- Müller, G. (1969). Index of geoaccumulation in sediments of the Rhine River. *GeoJournal*, 2(3), 108–118.
+- CCME (1999–2002). *Canadian Sediment Quality Guidelines for the Protection of Aquatic Life* — ISQG/PEL de agua dulce.
+- Turekian, K. K. & Wedepohl, K. H. (1961). Distribution of the elements in some major units of the Earth's crust. *GSA Bulletin*, 72(2), 175–192.
+- Lundberg, S. M. & Lee, S.-I. (2017). A unified approach to interpreting model predictions. *NeurIPS*.
 - NOAA (1996). *Sediment Quality Guidelines* — ERL/ERM (complemento para Ni).
+- Vargas, L., Perez, V., Castañeda, D., Tacuche, E., Pajares, C., Aguilar, P., De la Cruz, C., Pascual, O. & Vargas, J. (2017). *Prospección geoquímica de segunda fase en la cuenca Tambo: subcuencas Medio Tambo, Coralaque, Medio Alto Tambo, Ichuña y Alto Tambo*. INGEMMET, Boletín Serie B: Geología Económica, 43, 182 p.
+- Helsel, D. R. (2012). *Statistics for Censored Environmental Data Using Minitab and R*. Wiley.

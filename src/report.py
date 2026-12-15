@@ -1316,7 +1316,7 @@ def escribir_resumen(contexto: dict) -> str:
     modelos = contexto.get("modelos", {})
     nombre = cfg.ALCANCE_SPEC["nombre"]
     lineas = [
-        f"# MVP – Modelo de ML para contaminación de sedimentos en {nombre}",
+        f"# Resumen del MVP – Plataforma de priorización de monitoreo de sedimentos en {nombre}",
         "",
         "Resumen generado automáticamente por `run_pipeline.py`. "
         "Todas las cifras provienen de `reports/tables/`.",
@@ -1407,29 +1407,42 @@ def escribir_resumen(contexto: dict) -> str:
             "parámetros con cobertura suficiente). Moquegua es un subconjunto de "
             "este mismo universo y se reporta por separado."
             if cfg.ALCANCE == "peru" else
-            "- **Tamaño muestral**: el plan de tesis estima ~270 muestras y 29 metales; "
-            f"el CSV vigente de OEFA entrega {r['n_muestras']} muestras útiles y "
-            f"{r['n_parametros_analisis']} parámetros con cobertura suficiente. "
-            "La diferencia se documenta en el README y no altera el objetivo del plan."
+            "- **Tamaño muestral**: el plan vigente y el dataset coinciden en "
+            f"{r['n_muestras']} muestras de sedimento de Moquegua (193 puntos y 53 expedientes); "
+            f"hay {r['n_parametros_analisis']} parámetros con cobertura ≥ 10 % y "
+            f"{r['n_parametros_modelo']} con cobertura ≥ 60 %."
         ),
         "- **Anti-fuga**: los 8 metales que componen el PLI/Igeo/RI "
-        "(As, Cd, Cr, Cu, Hg, Ni, Pb, Zn) están prohibidos como entradas; "
-        "el modelo usa litogénicos no normados, fisicoquímicos, granulometría, "
-        "hidrocarburos, ubicación y tiempo.",
+        "(As, Cd, Cr, Cu, Hg, Ni, Pb, Zn) están prohibidos como entradas. "
+        "La regresión del PLI usa litogénicos no normados, fisicoquímicos, "
+        "granulometría, hidrocarburos, ratios y ubicación/tiempo; la "
+        "clasificación de priorización usa solo variables pre-laboratorio "
+        "(19 base + hist_unidad calculado por pliegue).",
         "- **Validación**: GroupKFold repetido (5 semillas) por punto normalizado, "
         "más hold-out temporal (entrena ≤2023, prueba 2024-2026) e IC bootstrap 95 %.",
         (
-            "- **Fondo geoquímico**: P25 nacional (todas las muestras del Perú) "
+            "- **Fondo geoquímico (provisional)**: P25 nacional (todas las muestras del Perú) "
             "como escenario principal, con sensibilidad a P10/P25/P50 y a la "
             "corteza de Turekian & Wedepohl. El fondo es distinto del usado en "
             "Moquegua, por lo que los PLI de ambos alcances no deben compararse "
-            "valor a valor, sino por su distribución y su nivel normativo."
+            "valor a valor, sino por su distribución y su nivel normativo. "
+            "El plan exige sustituirlo por un fondo regional publicado."
             if cfg.ALCANCE == "peru" else
-            "- **Fondo geoquímico**: P25 local como escenario principal, con "
-            "sensibilidad a P10/P25/P50 y a la corteza de Turekian & Wedepohl."
+            "- **Fondo geoquímico (provisional)**: P25 local como escenario principal, con "
+            "sensibilidad a P10/P25/P50 y a la corteza de Turekian & Wedepohl. "
+            "El plan exige sustituirlo por un fondo regional publicado y citado, "
+            "conservando el P25 solo como sensibilidad."
         ),
         "- **Guías**: CCME ISQG/PEL para 8 metales; Ni se complementa con "
         "NOAA ERL/ERM porque CCME no publica valor para ese metal.",
+        "- **Estado frente al plan**: el fondo publicado, las variables cuenca y "
+        "distancia a componentes mineros, la validación por expediente y por "
+        "unidad espacial definida empíricamente, el baseline de frecuencia "
+        "histórica por pliegue, el contraste con validación aleatoria, el SHAP "
+        "del clasificador, la calibración, la etiqueta faltante de las muestras "
+        "sin metales, la censura formal, la estabilidad de clusters, la "
+        "documentación y la evaluación ISO/IEC 25010 están pendientes "
+        "(ver README, sección 9).",
         "",
     ]
     texto = "\n".join(lineas)
