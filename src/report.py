@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from . import catastro
 from . import config as cfg
 from .utils import LOG, guardar_csv, guardar_json
 
@@ -283,6 +284,15 @@ def _etiquetas_clusters(perfil: pd.DataFrame | None) -> dict[int, str]:
 
 def _cargar_perfil_clusters() -> pd.DataFrame | None:
     return _leer_csv(cfg.TABLES / "perfil_clusters.csv")
+
+
+def cargar_capa_catastro(alcance: str | None = None) -> dict | None:
+    """Carga la capa de concesiones mineras del alcance (o ``None``)."""
+    try:
+        return catastro.cargar_capa(alcance or cfg.ALCANCE)
+    except Exception as exc:  # no impedir que se genere el mapa de focos
+        LOG.warning("No se pudo cargar la capa de concesiones mineras: %s", exc)
+        return None
 
 
 def _unir_por_id(base: pd.DataFrame, extra: pd.DataFrame | None,
@@ -724,7 +734,8 @@ def _envolver_leyenda(modo: str, contenido: str, visible: bool = False) -> str:
 
 
 def _panel_controles(nombre_alcance: str = "Moquegua",
-                     volver_href: str | None = None) -> str:
+                     volver_href: str | None = None,
+                     n_catastro: int = 0) -> str:
     def opcion(valor: str) -> str:
         return f"<option value='{valor}'>{html.escape(MODOS_COLOR[valor])}</option>"
 
@@ -738,6 +749,27 @@ def _panel_controles(nombre_alcance: str = "Moquegua",
         + opcion("clase_predicha_mapa")
         + "</optgroup>"
     )
+    bloque_catastro = ""
+    if n_catastro:
+        bloque_catastro = (
+            "<div style='border-top:1px solid #ddd;margin-top:6px;padding-top:6px;'>"
+            "<label style='display:block;font-weight:600;'>"
+            "<input type='checkbox' id='ver-catastro' checked> "
+            "Concesiones mineras</label>"
+            "<div style='font-size:10.5px;color:#555;line-height:1.35;'>"
+            f"{n_catastro:,} polígonos · clic en un polígono para ver nombre, "
+            "estado legal, sustancia y superficie.</div>".replace(
+                f"{n_catastro:,}", f"{n_catastro:,}".replace(",", " ")
+            )
+            + "</div>"
+            "<div id='catastro-nota' style='font-size:10px;color:#777;'></div>"
+            "<div style='font-size:10px;color:#555;margin-top:3px;line-height:1.45;'>"
+            "<span style='color:#6a3d9a;'>■</span> Titulado · "
+            "<span style='color:#1b9e77;'>■</span> En trámite<br>"
+            "<span style='color:#a6761d;'>■</span> Cantera/planta · "
+            "<span style='color:#777777;'>■</span> Extinguido/cautelar"
+            "</div></div>"
+        )
     enlace = ""
     if volver_href:
         enlace = (
@@ -765,7 +797,8 @@ def _panel_controles(nombre_alcance: str = "Moquegua",
         "<label style='display:block;margin:5px 0;'>"
         "<input type='checkbox' id='ver-anomalias' checked> "
         "Anomalías (Isolation Forest)</label>"
-        "<div style='font-size:10.5px;color:#555;border-top:1px solid #ddd;"
+        + bloque_catastro
+        + "<div style='font-size:10.5px;color:#555;border-top:1px solid #ddd;"
         "padding-top:5px;margin-top:5px;'>"
         "Los clusters describen patrones químicos; no son niveles de riesgo.</div>"
         "</div>"
@@ -826,7 +859,8 @@ def _datos_mapa(d: pd.DataFrame) -> list[dict]:
 
 def _script_controles(mapa, capa_muestras, capas_celdas: dict,
                       fg_anom, datos: list[dict],
-                      etiquetas_km: dict[int, str]) -> str:
+                      etiquetas_km: dict[int, str],
+                      capa_catastro: dict | None = None) -> str:
     def objeto_capas(dic: dict) -> str:
         return "{" + ",".join(
             f"{json.dumps(k)}: {v.get_name()}" for k, v in dic.items()
@@ -839,6 +873,10 @@ def _script_controles(mapa, capa_muestras, capas_celdas: dict,
     datos_json = json.dumps(
         datos, ensure_ascii=False, separators=(",", ":")
     ).replace("</", "<\\/")
+    catastro_json = json.dumps(
+        capa_catastro if isinstance(capa_catastro, dict) else {"meta": {}, "features": []},
+        ensure_ascii=False, separators=(",", ":"),
+    ).replace("</", "<\\/")
     etiquetas_json = json.dumps(
         {str(k): v for k, v in etiquetas_km.items()}, ensure_ascii=False
     )
@@ -849,6 +887,7 @@ def _script_controles(mapa, capa_muestras, capas_celdas: dict,
         f"var ANOMALIAS = {fg_anom.get_name()};\n"
         f"var LEYENDAS = {leyendas_js};\n"
         f"var DATOS = {datos_json};\n"
+        f"var CATASTRO = {catastro_json};\n"
         f"var ETIQUETAS_CLUSTER = {etiquetas_json};\n"
         f"var PALETA = {json.dumps(PALETA_CLUSTER)};\n"
         f"var COLORES_NIVEL = {json.dumps(COLORES_NIVEL)};\n"
@@ -860,6 +899,9 @@ def _script_controles(mapa, capa_muestras, capas_celdas: dict,
     )
     cuerpo = r"""
 var MARCADORES = [];
+var CAPA_CATASTRO = null;
+var CAT_DATOS = null;
+var CAT_MAX = 5000;
 
 function esc(v) {
   if (v === null || v === undefined || v === '') { return 's/d'; }
@@ -903,6 +945,108 @@ function popupMuestra(d) {
     "La clase predicha no es un nivel normativo.</span>" +
     "<br><span style='color:#888;font-size:9px;'>" + esc(d.id) + "</span>" +
     "</div>";
+}
+function popupConcesion(f) {
+  var sust = (CATASTRO.meta && CATASTRO.meta.sustancias &&
+    CATASTRO.meta.sustancias[f[2]]) || f[2] || 's/d';
+  var h = f[3];
+  var sup = (h === null || h === undefined || h === '' || isNaN(Number(h))) ? 's/d' :
+    Number(h).toLocaleString('es-PE', {maximumFractionDigits: 2}) + ' ha';
+  return "<div style='font-size:12px;line-height:1.45;'>" +
+    "<div style='color:#555;font-size:10px;text-transform:uppercase;" +
+    "letter-spacing:.03em;'>Concesión minera</div>" +
+    "<b>" + esc(f[0]) + "</b><br>" +
+    "Estado legal: <b>" + esc(f[1]) + "</b><br>" +
+    "Sustancia: <b>" + esc(sust) + "</b><br>" +
+    "Superficie: <b>" + sup + "</b>" +
+    "<hr style='margin:5px 0;border:none;border-top:1px solid #ddd;'>" +
+    "<span style='color:#666;font-size:10.5px;'>Titular: " + esc(f[4]) + "<br>" +
+    "Código: " + esc(f[5]) + " · Distrito: " + esc(f[6]) + "</span>" +
+    "</div>";
+}
+function colorConcesion(estado) {
+  var s = String(estado || '').toLowerCase();
+  if (s.indexOf('titulado') >= 0 || s.indexOf('acumulaci') >= 0) { return '#6a3d9a'; }
+  if (s.indexOf('trámite') >= 0 || s.indexOf('tramite') >= 0) { return '#1b9e77'; }
+  if (s.indexOf('cantera') >= 0 || s.indexOf('planta') >= 0 ||
+      s.indexOf('relave') >= 0) { return '#a6761d'; }
+  if (s.indexOf('ext') >= 0 || s.indexOf('retiro') >= 0 ||
+      s.indexOf('cautelar') >= 0) { return '#777777'; }
+  return '#6a3d9a';
+}
+function prepararCatastro() {
+  var feats = (CATASTRO && CATASTRO.features) ? CATASTRO.features : [];
+  return feats.map(function (f) {
+    var b = [90, 180, -90, -180];
+    (f[7] || []).forEach(function (ring) {
+      ring.forEach(function (p) {
+        if (p[0] < b[0]) { b[0] = p[0]; }
+        if (p[1] < b[1]) { b[1] = p[1]; }
+        if (p[0] > b[2]) { b[2] = p[0]; }
+        if (p[1] > b[3]) { b[3] = p[1]; }
+      });
+    });
+    return {f: f, b: b};
+  });
+}
+function mostrarNotaCatastro(texto) {
+  var el = document.getElementById('catastro-nota');
+  if (el) { el.textContent = texto || ''; }
+}
+function dibujarCatastro() {
+  if (!CAPA_CATASTRO) { return; }
+  if (!CAT_DATOS) { CAT_DATOS = prepararCatastro(); }
+  CAPA_CATASTRO.clearLayers();
+  var bounds = MAPA.getBounds();
+  if (!bounds) { return; }
+  var sur = bounds.getSouth(), norte = bounds.getNorth();
+  var oeste = bounds.getWest(), este = bounds.getEast();
+  var mostrados = 0, total = CAT_DATOS.length, truncado = false;
+  for (var i = 0; i < CAT_DATOS.length; i++) {
+    var item = CAT_DATOS[i], b = item.b;
+    if (b[2] < sur || b[0] > norte || b[3] < oeste || b[1] > este) { continue; }
+    if (mostrados >= CAT_MAX) { truncado = true; break; }
+    var f = item.f;
+    var col = colorConcesion(f[1]);
+    (f[7] || []).forEach(function (ring) {
+      var poly = L.polygon(ring, {
+        pane: 'pane-catastro', color: col, weight: 1.15, opacity: 0.9,
+        fill: true, fillColor: col, fillOpacity: 0.045
+      });
+      poly.bindPopup(popupConcesion(f), {maxWidth: 340});
+      poly.bindTooltip(esc(f[0]), {sticky: true, opacity: 0.9});
+      CAPA_CATASTRO.addLayer(poly);
+    });
+    mostrados += 1;
+  }
+  if (truncado) {
+    mostrarNotaCatastro('Mostrando ' + mostrados + ' de ' + total +
+      ' polígonos; acerca el mapa para ver más.');
+  } else if (total > 0) {
+    mostrarNotaCatastro('Mostrando ' + mostrados + ' de ' + total +
+      ' polígonos en vista.');
+  }
+}
+function crearCapaCatastro() {
+  if (CAPA_CATASTRO) { return CAPA_CATASTRO; }
+  if (!MAPA.getPane('pane-catastro')) {
+    var pane = MAPA.createPane('pane-catastro');
+    pane.style.zIndex = 350;
+  }
+  CAPA_CATASTRO = L.featureGroup();
+  return CAPA_CATASTRO;
+}
+function alternarCatastro(ver) {
+  if (ver) {
+    crearCapaCatastro();
+    if (!MAPA.hasLayer(CAPA_CATASTRO)) { MAPA.addLayer(CAPA_CATASTRO); }
+    dibujarCatastro();
+  } else {
+    if (CAPA_CATASTRO && MAPA.hasLayer(CAPA_CATASTRO)) {
+      MAPA.removeLayer(CAPA_CATASTRO);
+    }
+    mostrarNotaCatastro('');
+  }
 }
 function colorBins(v, bins, cols) {
   if (v === null || v === undefined || isNaN(v)) { return '#bdbdbd'; }
@@ -963,12 +1107,23 @@ DATOS.forEach(function (d) {
 var selModo = document.getElementById('modo-color');
 var selCeldas = document.getElementById('celdas');
 var chkAnom = document.getElementById('ver-anomalias');
+var chkCatastro = document.getElementById('ver-catastro');
 if (selModo) { selModo.addEventListener('change', function (e) { alternarModo(e.target.value); }); }
 if (selCeldas) { selCeldas.addEventListener('change', function (e) { alternarCeldas(e.target.value); }); }
 if (chkAnom) { chkAnom.addEventListener('change', function (e) { alternarAnomalias(e.target.checked); }); }
+if (chkCatastro) {
+  chkCatastro.addEventListener('change', function (e) { alternarCatastro(e.target.checked); });
+}
 if (selModo) { alternarModo(selModo.value); }
 if (selCeldas) { alternarCeldas(selCeldas.value); }
 if (chkAnom) { alternarAnomalias(chkAnom.checked); }
+if (chkCatastro && chkCatastro.checked) { alternarCatastro(true); }
+MAPA.on('moveend', function () {
+  if (chkCatastro && chkCatastro.checked && CAPA_CATASTRO &&
+      MAPA.hasLayer(CAPA_CATASTRO)) {
+    dibujarCatastro();
+  }
+});
 """
     return (
         "<script>\nwindow.addEventListener('load', function () {\n"
@@ -1012,16 +1167,24 @@ def mapa_base(centro, zoom_start: int = 10):
 def mapa_folium(riesgo: pd.DataFrame, patrones: pd.DataFrame | None = None,
                 predicciones=None, ruta=None,
                 nombre_alcance: str | None = None,
-                volver_href: str | None = None) -> str | None:
+                volver_href: str | None = None,
+                catastro_datos: dict | bool | None = None) -> str | None:
     """
     Mapa HTML interactivo de focos críticos.
 
     Un único conjunto de marcadores se recolorea desde JavaScript según el modo
     elegido (riesgo observado, PLI, clusters, PLI/probabilidad/clase predichos).
     Así el archivo no duplica siete veces los popups y sigue siendo ligero para
-    el Perú completo. Se añaden capas de celdas de 5 × 5 km y de anomalías.
+    el Perú completo. Se añaden capas de celdas de 5 × 5 km, de anomalías y de
+    concesiones mineras (catastro) cuando la capa está disponible.
     """
     import folium
+
+    if catastro_datos is None:
+        catastro_datos = cargar_capa_catastro()
+    elif catastro_datos is False:
+        catastro_datos = None
+    n_catastro = len((catastro_datos or {}).get("features") or [])
 
     d = riesgo.dropna(subset=["COORD_ESTE", "COORD_NORTE"]).copy()
     if d.empty:
@@ -1116,13 +1279,15 @@ def mapa_folium(riesgo: pd.DataFrame, patrones: pd.DataFrame | None = None,
     mapa.get_root().html.add_child(folium.Element(html_leyendas))
     mapa.get_root().html.add_child(
         folium.Element(_panel_controles(
-            nombre_alcance or cfg.ALCANCE_SPEC["nombre"], volver_href
+            nombre_alcance or cfg.ALCANCE_SPEC["nombre"], volver_href,
+            n_catastro=n_catastro,
         ))
     )
     mapa.get_root().html.add_child(
         folium.Element(_script_controles(
             mapa, capa_muestras, capas_celdas, fg_anom,
             _datos_mapa(d), etiquetas_km,
+            capa_catastro=catastro_datos,
         ))
     )
 

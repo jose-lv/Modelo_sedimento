@@ -31,6 +31,10 @@ for _d in (DATA_RAW, DATA_INTERIM, DATA_PROCESSED, CONFIG_DIR, FIGURES, TABLES, 
 #: entorno ``OEFA_CSV`` (útil si el archivo pesa y no se quiere copiar).
 RAW_CSV = Path(os.environ.get("OEFA_CSV", DATA_RAW / "Monitoreos_SEDIMENTO.csv"))
 
+#: ZIP del catastro minero (shapefiles UTM 17S/18S/19S). Se puede sobreescribir
+#: con la variable de entorno ``CMI_ZIP``.
+CMI_ZIP = Path(os.environ.get("CMI_ZIP", DATA_RAW / "CMI_WGS84.zip"))
+
 # --------------------------------------------------------------------------
 # Alcance del análisis: Moquegua (MVP original) o todo el Perú
 # --------------------------------------------------------------------------

@@ -175,8 +175,9 @@ Decisiones de lectura:
 - **Anomalías.** La casilla superpone anillos negros discontinuos (Isolation Forest, percentil 95).
 - **Celdas de 5 × 5 km.** Se muestran las 15 celdas críticas o todas las celdas con datos. En Perú el código incluye la zona UTM (`18_74_1633`).
 - **Trazabilidad.** El popup muestra muestra, distrito, fecha, nivel CCME, PLI, RI, metales sobre PEL/ISQG, metal dominante normativo, metal enriquecido por CF, clusters, anomalía, predicciones y fuente de cada predicción.
+- **Concesiones mineras (catastro).** La casilla «Concesiones mineras» dibuja polígonos del catastro minero oficial (fuente `CMI_WGS84.zip`), filtrados a Moquegua en el mapa departamental y completos para Perú. El color resume el estado legal (titulado, en trámite, cantera/planta, extinguido/cautelar) y, al hacer clic en un polígono, el popup muestra nombre de la concesión, estado legal, sustancia y superficie en hectáreas, además del titular, código y distrito. Los polígonos se dibujan solo para la vista actual (con un tope de 5 000) para mantener el mapa ágil. La capa es una referencia de derechos mineros vigentes o históricos: no demuestra que exista actividad minera en el punto.
 
-El tablero de Streamlit mantiene la vista simple por riesgo normativo y el mismo popup enriquecido; el botón de descarga entrega el HTML completo con todas las capas.
+El tablero de Streamlit mantiene la vista simple por riesgo normativo y el mismo popup enriquecido; incorpora también la capa de concesiones mineras de Moquegua con el mismo popup. El botón de descarga entrega el HTML completo con todas las capas.
 
 ### 3.9 ¿Con qué CSV se entrenan los modelos?
 
@@ -238,7 +239,7 @@ Modelo_sedimento/
 │   └── utils.py               # logging, guardado, hashing
 ├── app/streamlit_app.py       # tablero (5 pantallas)
 ├── notebooks/                 # 01–05, narrativa exploratoria
-├── tests/                     # 30 pruebas: anti-fuga, índices, alcance y mapa
+├── tests/                     # 33 pruebas: anti-fuga, índices, alcance, mapa y catastro
 └── reports/
     ├── figures/               # PNG del alcance Moquegua
     ├── tables/                # CSV/JSON del alcance Moquegua
@@ -298,6 +299,8 @@ python -m pytest -q
 **Alcance Perú.** No aplica filtro departamental: conserva todas las muestras de la matriz `Sedimento`. Usa un fondo geoquímico nacional (P25 de todo el país), coordenadas por zona UTM (17S/18S/19S) y celdas de 5 × 5 km con la zona en el identificador. No sobrescribe artefactos de Moquegua. El fondo nacional también es provisional frente al requisito del plan.
 
 **Ruta del CSV.** Por defecto `data/raw/Monitoreos_SEDIMENTO.csv`; se puede sobreescribir con la variable de entorno `OEFA_CSV`.
+
+**Capa de concesiones mineras.** El ZIP oficial `CMI_WGS84.zip` se ubica en `data/raw/` (o se indica con la variable `CMI_ZIP`). El pipeline lo procesa a `data/processed/catastro_minero.json` (Moquegua) y `data/processed/peru/catastro_minero.json` (Perú), que ya están versionados; si la capa procesada no existe, se reconstruye automáticamente al generar los mapas.
 
 **Nota para clones desde GitHub.** El CSV crudo (~98 MB) y los archivos intermedios **no se versionan** por tamaño (están en `.gitignore`). Descarga `Monitoreos_SEDIMENTO.csv` del portal de datos abiertos del OEFA y guárdalo en `data/raw/`. Sin ese archivo el pipeline se detiene en el paso 1. Los artefactos de `data/processed/`, `models/` y `reports/` sí se incluyen, de modo que el tablero funciona sin reentrenar.
 
@@ -377,13 +380,14 @@ El tablero es **de solo lectura**: consume los artefactos del pipeline. **Pendie
 ## 8. Pruebas y calidad
 
 ```bash
-python -m pytest -q     # 30 pruebas
+python -m pytest -q     # 33 pruebas
 ```
 
 - `tests/test_no_leakage.py` — los 8 metales del índice y sus derivadas nunca entran como features; `verificar_no_fuga` aborta; ninguna feature reproduce el PLI (|r| < 0.95).
 - `tests/test_indices.py` — PLI = media geométrica de CF, Igeo = log2(CF/1.5), RI ponderado por toxicidad, mínimo de 4 metales, cortes de nivel, coherencia PEL > ISQG en las guías.
 - `tests/test_report.py` — zonas agregadas y ordenadas por severidad; `top=None` devuelve todas las celdas; ranking con `metal_dominante_normativo`; geometría de celdas UTM; capas del mapa; unión de predicciones por `id_muestra`.
-- `tests/test_alcance.py` — coherencia del alcance Perú y sus configuraciones.
+- `tests/test_alcance.py` - coherencia del alcance Perú y sus configuraciones.
+- `tests/test_catastro.py` - lectura del catastro minero, capa procesada de Moquegua, colores por estado legal y popup de concesión en el mapa.
 
 **Pendiente para evaluación ISO/IEC 25010:** cobertura ≥ 70 % (`pytest-cov`), análisis estático, pruebas de integración y de los módulos de carga/limpieza/features/modelos/patrones/explicación, reglas de rango plausible y medición de tiempos de respuesta.
 
@@ -398,7 +402,7 @@ python -m pytest -q     # 30 pruebas
 - K-Means, GMM e Isolation Forest; tres algoritmos comparados en cada tarea supervisada.
 - Validación agrupada por punto, hold-out temporal, bootstrap y anti-fuga automatizado.
 - SHAP + permutación en la regresión del PLI.
-- Mapa interactivo, tablero local, alcance Perú y 30 pruebas.
+- Mapa interactivo con capa de concesiones mineras, tablero local, alcance Perú y 33 pruebas.
 - Predictores de priorización exclusivamente pre-laboratorio e historial por pliegue sin fuga.
 
 ### Brechas por cerrar

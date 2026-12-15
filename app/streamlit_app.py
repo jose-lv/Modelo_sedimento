@@ -10,6 +10,7 @@ El tablero es de solo lectura: consume los artefactos que produce
 """
 from __future__ import annotations
 
+import html as html_mod
 import json
 import sys
 from pathlib import Path
@@ -75,6 +76,16 @@ def cargar_json(nombre: str) -> dict:
     try:
         return json.loads(ruta.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
+        return {}
+
+
+@st.cache_data(show_spinner=False)
+def cargar_catastro() -> dict:
+    """Capa compacta de concesiones mineras de Moquegua."""
+    try:
+        from src.report import cargar_capa_catastro
+        return cargar_capa_catastro("moquegua") or {}
+    except Exception:
         return {}
 
 
@@ -228,12 +239,15 @@ def pantalla_mapa(df: pd.DataFrame):
     st.caption(
         "Color = nivel de riesgo normativo (CCME ISQG/PEL). "
         "Pasa el cursor por un punto para ver metales sobre PEL, PLI, clusters y "
-        "predicciones. El mapa HTML descargable permite alternar riesgo, PLI, "
-        "clusters, predicciones, anomalías y celdas de 5 × 5 km."
+        "predicciones. La capa de concesiones mineras se puede activar o desactivar; "
+        "haz clic en un polígono para ver nombre, estado legal, sustancia y superficie. "
+        "El mapa HTML descargable permite alternar riesgo, PLI, clusters, predicciones, "
+        "anomalías, celdas de 5 × 5 km y concesiones."
     )
 
     try:
         import folium
+        from src import catastro as catastro_mod
         from src.report import mapa_base, utm_a_latlon
     except Exception as exc:  # pragma: no cover
         st.warning(f"No se pudo cargar folium/pyproj: {exc}")
@@ -257,6 +271,54 @@ def pantalla_mapa(df: pd.DataFrame):
     mapa = mapa_base(
         [float(d["lat"].mean()), float(d["lon"].mean())], zoom_start=10
     )
+
+    # Concesiones mineras: se agrega antes que los puntos para que estos queden encima.
+    capa_catastro = cargar_catastro()
+    features_cat = capa_catastro.get("features") or []
+    if features_cat:
+        meta_cat = capa_catastro.get("meta") or {}
+        sustancias = meta_cat.get("sustancias") or {"M": "Metálica", "N": "No metálica"}
+        fg_catastro = folium.FeatureGroup(
+            name=f"Concesiones mineras ({len(features_cat):,})".replace(",", " ")
+        )
+
+        def _esc(v) -> str:
+            return html_mod.escape(str(v if v not in (None, "") else "s/d"))
+
+        for f in features_cat:
+            if not isinstance(f, list) or len(f) < 8:
+                continue
+            nombre, estado, sust_code, sup, titular, codigo, distrito, geom = f[:8]
+            sust = sustancias.get(sust_code, sust_code or "s/d")
+            try:
+                sup_txt = f"{float(sup):,.2f}".replace(",", " ") + " ha" if sup is not None else "s/d"
+            except (TypeError, ValueError):
+                sup_txt = "s/d"
+            color = catastro_mod.color_estado(estado)
+            popup = (
+                "<div style='font-size:12px;line-height:1.45;'>"
+                "<div style='color:#555;font-size:10px;text-transform:uppercase;'>"
+                "Concesión minera</div>"
+                f"<b>{_esc(nombre)}</b><br>"
+                f"Estado legal: <b>{_esc(estado)}</b><br>"
+                f"Sustancia: <b>{_esc(sust)}</b><br>"
+                f"Superficie: <b>{sup_txt}</b>"
+                "<hr style='margin:5px 0;border:none;border-top:1px solid #ddd;'>"
+                f"<span style='color:#666;font-size:10.5px;'>Titular: {_esc(titular)}<br>"
+                f"Código: {_esc(codigo)} · Distrito: {_esc(distrito)}</span>"
+                "</div>"
+            )
+            for ring in geom or []:
+                if not isinstance(ring, list) or len(ring) < 3:
+                    continue
+                folium.Polygon(
+                    locations=ring, color=color, weight=1.0, opacity=0.85,
+                    fill=True, fill_color=color, fill_opacity=0.045,
+                    popup=folium.Popup(popup, max_width=330),
+                    tooltip=str(nombre or "Concesión minera"),
+                ).add_to(fg_catastro)
+        fg_catastro.add_to(mapa)
+
     for _, r in d.iterrows():
         nivel = str(r.get("nivel_riesgo", "Sin dato"))
         color = COLORES_NIVEL.get(nivel, "#777777")
@@ -310,6 +372,8 @@ def pantalla_mapa(df: pd.DataFrame):
         f"<b>Nivel de riesgo</b>{leyenda}</div>"
     )
     mapa.get_root().html.add_child(folium.Element(html))
+    if features_cat:
+        folium.LayerControl(collapsed=False).add_to(mapa)
 
     import streamlit.components.v1 as components
     components.html(mapa._repr_html_(), height=620, scrolling=True)
