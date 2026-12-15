@@ -24,7 +24,7 @@ import pandas as pd
 import sklearn
 
 from src import config as cfg
-from src import clean, eda, explain, features, indices, load, models, parametros, patterns, report
+from src import clean, eda, explain, features, indices, load, models, parametros, patterns, plots, report
 from src.utils import LOG, actualizar_archivo_log, guardar_csv, guardar_json, paso, sha256_archivo
 
 
@@ -153,6 +153,10 @@ def main() -> int:
 
         sens_fondo = indices.sensibilidad_fondo(ancho)
         guardar_csv(sens_fondo, cfg.TABLES / "sensibilidad_fondo.csv")
+        tabla_fondo = indices.tabla_fondo_geoquimico(ancho)
+        if not tabla_fondo.empty:
+            guardar_csv(tabla_fondo, cfg.TABLES / "fondo_geoquimico_por_metal.csv")
+        plots.sensibilidad_fondo_barras(sens_fondo)
         sens_cens = indices.sensibilidad_censura(resultado_clean["largo"], ancho)
         guardar_csv(sens_cens, cfg.TABLES / "sensibilidad_censura.csv")
         sens_as = indices.sensibilidad_arsenico(ancho, guias)

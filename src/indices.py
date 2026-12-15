@@ -11,10 +11,11 @@
 
 Fondo geoquímico (Bn)
 ---------------------
-Se usa el percentil 25 de las propias muestras de Moquegua (fondo local),
-que es la opción recomendada en la guía frente a la corteza promedio. El
-análisis de sensibilidad compara P10, P25, P50 y la corteza de
-Turekian & Wedepohl (1961).
+El escenario principal del MVP sigue siendo el percentil 25 de las propias
+muestras de Moquegua (fondo local). El análisis de sensibilidad compara
+P10, P25, P50, la corteza de Turekian & Wedepohl (1961) y, para Moquegua, la
+mediana de los sedimentos de quebrada del INGEMMET (GEOCATMIN) como
+referencia regional externa.
 """
 from __future__ import annotations
 
@@ -25,6 +26,7 @@ import numpy as np
 import pandas as pd
 
 from . import config as cfg
+from . import geoquimica_ingemmet
 from .utils import LOG, guardar_csv, leer_csv
 
 #: Nombre en la tabla CCME → nombre canónico del proyecto.
@@ -163,6 +165,111 @@ def fondo_local(ancho: pd.DataFrame, metales: list[str], percentil: int = None) 
         faltan = sorted(set(presentes) - set(fondo.index))
         LOG.warning("Sin fondo positivo para: %s", faltan)
     return fondo
+
+
+def fondo_regional_ingemmet(
+    metales: list[str] | None = None,
+    percentil: int = 50,
+    cuencas: list[str] | None = None,
+    alcance: str | None = None,
+    datos: pd.DataFrame | None = None,
+) -> pd.Series:
+    """
+    Bn regional externo a partir de sedimentos de quebrada del INGEMMET.
+
+    Para Moquegua usa la tabla procesada de ``SERV_GEOQUIMICA_2022`` (capa 0,
+    ``REGION='Moquegua'``), que se descarga de GEOCATMIN si no existe. El
+    valor por defecto es la mediana robusta (percentil 50). Para otros
+    alcances devuelve una serie vacía: no se aplica un fondo de Moquegua al
+    resto del país.
+    """
+    metales = metales or cfg.METALES_INDICE
+    clave = (alcance or cfg.ALCANCE).strip().lower()
+    if datos is None:
+        if clave != "moquegua":
+            LOG.info("Fondo regional INGEMMET no definido para %s; se omite", clave)
+            return pd.Series(dtype=float)
+        datos = geoquimica_ingemmet.cargar_fondo_moquegua()
+    if datos is None or datos.empty:
+        LOG.warning("Sin datos regionales INGEMMET para el fondo geoquímico")
+        return pd.Series(dtype=float)
+
+    if cuencas:
+        if "CUENCA" not in datos.columns:
+            LOG.warning("La tabla regional no tiene columna CUENCA; se ignora el filtro")
+        else:
+            patron = "|".join(re.escape(c) for c in cuencas)
+            datos = datos.loc[
+                datos["CUENCA"].astype(str).str.contains(patron, case=False, na=False)
+            ]
+            if datos.empty:
+                LOG.warning("Sin muestras INGEMMET en las cuencas %s", cuencas)
+                return pd.Series(dtype=float)
+
+    presentes = [m for m in metales if m in datos.columns]
+    if not presentes:
+        return pd.Series(dtype=float)
+    fondo = (
+        datos[presentes]
+        .apply(pd.to_numeric, errors="coerce")
+        .quantile(percentil / 100.0, numeric_only=True)
+    )
+    fondo = fondo[fondo > 0]
+    if len(fondo) < len(presentes):
+        faltan = sorted(set(presentes) - set(fondo.index))
+        LOG.warning("Fondo INGEMMET sin valor positivo para: %s", faltan)
+    return fondo
+
+
+def tabla_fondo_geoquimico(
+    ancho: pd.DataFrame,
+    metales: list[str] | None = None,
+    alcance: str | None = None,
+    datos_regionales: pd.DataFrame | None = None,
+) -> pd.DataFrame:
+    """Compara los valores de fondo por metal entre escenarios y fuentes."""
+    metales = metales or cfg.METALES_INDICE
+    presentes = [m for m in metales if m in ancho.columns]
+    if not presentes:
+        return pd.DataFrame()
+    cuantiles = ancho[presentes].quantile([0.10, 0.25, 0.50], numeric_only=True)
+    ing = fondo_regional_ingemmet(
+        presentes, percentil=50, alcance=alcance, datos=datos_regionales
+    )
+    ing_p25 = fondo_regional_ingemmet(
+        presentes, percentil=25, alcance=alcance, datos=datos_regionales
+    )
+
+    datos = datos_regionales
+    if datos is None and (alcance or cfg.ALCANCE).strip().lower() == "moquegua":
+        datos = geoquimica_ingemmet.cargar_fondo_moquegua()
+
+    filas = []
+    for m in presentes:
+        n_ing = np.nan
+        pct_cens = np.nan
+        if isinstance(datos, pd.DataFrame) and not datos.empty:
+            if m in datos.columns:
+                serie = pd.to_numeric(datos[m], errors="coerce")
+                n_ing = int(serie.notna().sum())
+            flag = f"censurado_{m}"
+            if flag in datos.columns:
+                valores = datos[flag].astype(str).str.strip().str.lower()
+                pct_cens = round(
+                    100 * valores.isin(["true", "1", "1.0", "yes"]).mean(), 1
+                )
+        filas.append({
+            "metal": m,
+            "P10_local": round(float(cuantiles.loc[0.10, m]), 4) if pd.notna(cuantiles.loc[0.10, m]) else np.nan,
+            "P25_local": round(float(cuantiles.loc[0.25, m]), 4) if pd.notna(cuantiles.loc[0.25, m]) else np.nan,
+            "P50_local": round(float(cuantiles.loc[0.50, m]), 4) if pd.notna(cuantiles.loc[0.50, m]) else np.nan,
+            "Corteza_mg_kg": cfg.FONDO_CORTEZA.get(m, np.nan),
+            "INGEMMET_P25": round(float(ing_p25[m]), 4) if m in ing_p25.index else np.nan,
+            "INGEMMET_mediana": round(float(ing[m]), 4) if m in ing.index else np.nan,
+            "INGEMMET_n": n_ing,
+            "INGEMMET_pct_censurado": pct_cens,
+        })
+    return pd.DataFrame(filas)
 
 
 # --------------------------------------------------------------------------
@@ -333,7 +440,12 @@ def calcular_indices(
 # --------------------------------------------------------------------------
 # Sensibilidad
 # --------------------------------------------------------------------------
-def sensibilidad_fondo(ancho: pd.DataFrame, metales: list[str] | None = None) -> pd.DataFrame:
+def sensibilidad_fondo(
+    ancho: pd.DataFrame,
+    metales: list[str] | None = None,
+    alcance: str | None = None,
+    datos_regionales: pd.DataFrame | None = None,
+) -> pd.DataFrame:
     """PLI bajo distintos fondos geoquímicos y su correlación de rangos."""
     metales = metales or cfg.METALES_INDICE
     escenarios = {}
@@ -343,6 +455,19 @@ def sensibilidad_fondo(ancho: pd.DataFrame, metales: list[str] | None = None) ->
         )["PLI"]
     corteza = pd.Series(cfg.FONDO_CORTEZA).reindex(metales).dropna()
     escenarios["Corteza"] = calcular_indices(ancho, metales, fondo=corteza)["PLI"]
+
+    fondo_ing = fondo_regional_ingemmet(
+        metales, percentil=50, alcance=alcance, datos=datos_regionales
+    )
+    presentes = [m for m in metales if m in ancho.columns]
+    if len(fondo_ing.reindex(presentes).dropna()) >= 4:
+        escenarios["INGEMMET_mediana"] = calcular_indices(
+            ancho, metales, fondo=fondo_ing
+        )["PLI"]
+        LOG.info(
+            "Fondo INGEMMET (mediana): %s",
+            ", ".join(f"{m}={fondo_ing.get(m, float('nan')):.3g}" for m in presentes),
+        )
 
     tabla = pd.DataFrame(escenarios)
     resumen = pd.DataFrame({

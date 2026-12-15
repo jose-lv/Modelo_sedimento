@@ -93,15 +93,18 @@ Si esos metales entran como variables de entrada, el modelo aprende la respuesta
 
 ### 3.2 Fondo geoquímico
 
-**Estado actual del MVP:** `Bn` = **percentil 25 local** de cada metal, con sensibilidad a P10, P25, P50 y a la corteza de Turekian & Wedepohl (1961).
+**Estado actual del MVP:** `Bn` = **percentil 25 local** de cada metal como escenario principal, con sensibilidad a P10, P25, P50, a la corteza de Turekian & Wedepohl (1961) y a un **fondo regional externo INGEMMET**.
 
-**Pendiente del plan:** el plan exige un **valor de fondo regional tomado de fuentes publicadas**, no derivado del propio dataset del OEFA, conservando el P25 solo como sensibilidad. Candidatos identificados:
+**Fondo regional INGEMMET (implementado).** `src/geoquimica_ingemmet.py` consulta la capa **Sedimentos de Quebrada** (`SERV_GEOQUIMICA_2022/MapServer/0`) de GEOCATMIN para `REGION='Moquegua'` y normaliza los 8 metales del índice (As, Cd, Cr, Cu, Hg, Ni, Pb, Zn) a mg/kg:
 
-- **INGEMMET, Boletín Serie B N.° 43 (Vargas et al., 2017)**, *Prospección geoquímica de segunda fase en la cuenca Tambo*: Cuadro 6.1 con thresholds regionales por dominio litoestratigráfico para As, Cr, Cu, Hg, Ni, Pb y Zn (no incluye Cd; cubre la cuenca Tambo, no Torata ni la zona costera).
-- **GEOCATMIN**, capas **Sedimento de Quebrada BDG / Sedimentos de Quebrada** (idealmente con microdatos para calcular fondo por dominio y verificar Cd).
-- `Geología Regional` de GEOCATMIN para asignar dominio litológico a cada muestra.
+- **541 muestras** de sedimentos de quebrada (278 de la Franja 1, año 2000; 263 de la cuenca Tambo, año 2013).
+- Valores `< LD` se sustituyen por `LD/2` (coherente con `METODO_CENSURA=ld_medio`) y se marcan en columnas `censurado_<metal>`; los `N.R.` quedan como faltantes. Mercurio tiene 6.5 % de censura y Cd 0.4 %.
+- Tabla procesada versionada: `data/processed/fondo_ingemmet_moquegua.csv` y metadatos de consulta en `data/processed/fondo_ingemmet_moquegua_meta.json`. La caché cruda de la API queda en `data/raw/` (ignorada por git).
+- El escenario `INGEMMET_mediana` usa la mediana robusta: As 13, Cd 1, Cr 22, Cu 36.5, Hg 0.04, Ni 11, Pb 13.3 y Zn 66 mg/kg. En `sensibilidad_fondo.csv` da PLI mediano **0.876** y **43.4 %** con PLI > 1 (Spearman 0.9997 frente al P25 local), frente a 2.445 y 79.7 % del P25 local.
+- Comparación por metal en `reports/tables/fondo_geoquimico_por_metal.csv` y figura `reports/figures/21_sensibilidad_fondo.png`.
+- El fondo INGEMMET es una **referencia externa de prospección geológico-minera** (no monitoreo ambiental OEFA): se usa solo para el análisis de sensibilidad del Bn y nunca como variable de entrenamiento.
 
-El P25 local debe quedar solo como escenario de sensibilidad.
+**Pendiente del plan:** el plan exige que el fondo regional publicado sea el **escenario principal**, no solo una sensibilidad. Para promoverlo hace falta justificar la comparabilidad metodológica (digestión, granulometría, año) y la representatividad por cuenca/dominio litológico; también queda pendiente contrastar los umbrales publicados del **INGEMMET Boletín Serie B N.° 43 (Vargas et al., 2017)** —Cuadro 6.1, sin Cd y solo cuenca Tambo— y usar `Geología Regional` de GEOCATMIN para asignar dominio litológico a cada muestra. Hasta entonces el P25 local se conserva como escenario principal y el INGEMMET como referencia regional documentada.
 
 ### 3.3 Nivel de riesgo normativo
 
@@ -163,6 +166,7 @@ El mapa base es el lienzo claro de Esri con etiquetas de referencia; se evita Op
 | Grupo | Capas |
 |---|---|
 | Observado | riesgo normativo CCME (por defecto), PLI observado |
+| Sensibilidad de fondo | PLI con fondo INGEMMET y Cambio de PLI (INGEMMET − P25 local), solo Moquegua |
 | Patrones (no son riesgo) | cluster K-Means, cluster GMM |
 | Predicho | PLI predicho, probabilidad de exceder ≥ 1 PEL, clase predicha |
 
@@ -174,7 +178,8 @@ Decisiones de lectura:
 - **Predicciones honestas.** Para muestras con predicción fuera de fold (OOF) se usa esa predicción; si no existe, el popup indica `modelo final (in-sample)`.
 - **Anomalías.** La casilla superpone anillos negros discontinuos (Isolation Forest, percentil 95).
 - **Celdas de 5 × 5 km.** Se muestran las 15 celdas críticas o todas las celdas con datos. En Perú el código incluye la zona UTM (`18_74_1633`).
-- **Trazabilidad.** El popup muestra muestra, distrito, fecha, nivel CCME, PLI, RI, metales sobre PEL/ISQG, metal dominante normativo, metal enriquecido por CF, clusters, anomalía, predicciones y fuente de cada predicción.
+- **Trazabilidad.** El popup muestra muestra, distrito, fecha, nivel CCME, PLI, RI, PLI con fondo INGEMMET (cuando existe), metales sobre PEL/ISQG, metal dominante normativo, metal enriquecido por CF, clusters, anomalía, predicciones y fuente de cada predicción.
+- **Fondo regional INGEMMET (cambio de PLI).** En el mapa de Moquegua, el selector «PLI con fondo INGEMMET (sensibilidad)» recolorea los puntos con el PLI calculado usando la mediana de los 541 sedimentos de quebrada del INGEMMET, y «Cambio de PLI: INGEMMET − P25 local» muestra directamente ΔPLI por punto (azul = baja el PLI con el fondo regional, rojo = sube). La leyenda resume la comparación (PLI mediano 2.44 → 0.88; muestras con PLI > 1: 79.7 % → 43.4 %), el popup indica el PLI con ambos fondos y si cambia el estado «PLI > 1», y el panel muestra las medianas por metal (mg/kg). Es una referencia externa de prospección (GEOCATMIN, 2000/2013), no monitoreo OEFA; no se muestra en el alcance Perú porque la capa procesada es solo de Moquegua.
 - **Concesiones mineras (catastro).** La casilla «Concesiones mineras» dibuja polígonos del catastro minero oficial (fuente `CMI_WGS84.zip`), filtrados a Moquegua en el mapa departamental y completos para Perú. El color resume el estado legal (titulado, en trámite, cantera/planta, extinguido/cautelar) y, al hacer clic en un polígono, el popup muestra nombre de la concesión, estado legal, sustancia y superficie en hectáreas, además del titular, código y distrito. Los polígonos se dibujan solo para la vista actual (con un tope de 5 000) para mantener el mapa ágil. La capa es una referencia de derechos mineros vigentes o históricos: no demuestra que exista actividad minera en el punto.
 
 El tablero de Streamlit mantiene la vista simple por riesgo normativo y el mismo popup enriquecido; incorpora también la capa de concesiones mineras de Moquegua con el mismo popup. El botón de descarga entrega el HTML completo con todas las capas.
@@ -229,6 +234,7 @@ Modelo_sedimento/
 │   ├── parametros.py          # homologación de nombres y unidades
 │   ├── clean.py               # reglas R1–R10 con bitácora
 │   ├── features.py            # cobertura, derivadas, matriz anti-fuga
+│   ├── geoquimica_ingemmet.py # fondo regional de sedimentos de quebrada (GEOCATMIN)
 │   ├── indices.py             # CF, Igeo, PLI, RI, nivel_riesgo, sensibilidad
 │   ├── models.py              # pipelines, CV agrupada, hold-out, bootstrap
 │   ├── patterns.py            # K-Means, GMM, PCA, Isolation Forest
@@ -239,7 +245,7 @@ Modelo_sedimento/
 │   └── utils.py               # logging, guardado, hashing
 ├── app/streamlit_app.py       # tablero (5 pantallas)
 ├── notebooks/                 # 01–05, narrativa exploratoria
-├── tests/                     # 33 pruebas: anti-fuga, índices, alcance, mapa y catastro
+├── tests/                     # 42 pruebas: anti-fuga, índices, fondo INGEMMET, alcance, mapa y catastro
 └── reports/
     ├── figures/               # PNG del alcance Moquegua
     ├── tables/                # CSV/JSON del alcance Moquegua
@@ -380,12 +386,13 @@ El tablero es **de solo lectura**: consume los artefactos del pipeline. **Pendie
 ## 8. Pruebas y calidad
 
 ```bash
-python -m pytest -q     # 33 pruebas
+python -m pytest -q     # 42 pruebas
 ```
 
 - `tests/test_no_leakage.py` — los 8 metales del índice y sus derivadas nunca entran como features; `verificar_no_fuga` aborta; ninguna feature reproduce el PLI (|r| < 0.95).
 - `tests/test_indices.py` — PLI = media geométrica de CF, Igeo = log2(CF/1.5), RI ponderado por toxicidad, mínimo de 4 metales, cortes de nivel, coherencia PEL > ISQG en las guías.
-- `tests/test_report.py` — zonas agregadas y ordenadas por severidad; `top=None` devuelve todas las celdas; ranking con `metal_dominante_normativo`; geometría de celdas UTM; capas del mapa; unión de predicciones por `id_muestra`.
+- `tests/test_geoquimica_ingemmet.py` — lectura de valores censurados (`<LD`, `N.R.`), normalización de la capa de sedimentos de quebrada, mediana regional, comparación por metal y escenario `INGEMMET_mediana` en la sensibilidad del PLI.
+- `tests/test_report.py` — zonas agregadas y ordenadas por severidad; `top=None` devuelve todas las celdas; ranking con `metal_dominante_normativo`; geometría de celdas UTM; capas del mapa; escenario y cambio de PLI por fondo INGEMMET en el mapa; unión de predicciones por `id_muestra`.
 - `tests/test_alcance.py` - coherencia del alcance Perú y sus configuraciones.
 - `tests/test_catastro.py` - lectura del catastro minero, capa procesada de Moquegua, colores por estado legal y popup de concesión en el mapa.
 
@@ -402,14 +409,15 @@ python -m pytest -q     # 33 pruebas
 - K-Means, GMM e Isolation Forest; tres algoritmos comparados en cada tarea supervisada.
 - Validación agrupada por punto, hold-out temporal, bootstrap y anti-fuga automatizado.
 - SHAP + permutación en la regresión del PLI.
-- Mapa interactivo con capa de concesiones mineras, tablero local, alcance Perú y 33 pruebas.
+- Mapa interactivo con capa de concesiones mineras, escenario de cambio de PLI con fondo INGEMMET en Moquegua, tablero local, alcance Perú y 42 pruebas.
+- Fondo regional INGEMMET (541 sedimentos de quebrada de Moquegua) como escenario de sensibilidad documentado.
 - Predictores de priorización exclusivamente pre-laboratorio e historial por pliegue sin fuga.
 
 ### Brechas por cerrar
 
 | Requisito del plan | Estado actual | Acción necesaria |
 |---|---|---|
-| Fondo regional de fuente publicada | P25 local como principal | Usar fondo publicado (p. ej. INGEMMET Tambo/GEOCATMIN) para los 8 metales; resolver Cd y cobertura de Torata/Ilo; dejar P25 como sensibilidad |
+| Fondo regional de fuente publicada | P25 local como principal; escenario INGEMMET (GEOCATMIN, 541 sedimentos) ya calculado como sensibilidad | Promover el fondo publicado a escenario principal justificando comparabilidad metodológica; contrastar umbrales del Boletín 43 y dominio litológico; resolver cobertura de Torata/Ilo |
 | Contexto: cuenca y distancia a componentes mineros | Ausentes | Integrar capas oficiales (ANA/IGN/MINEM/GEOCATMIN) y añadirlas a `FEATURES_PRELAB` |
 | Validación por expediente y unidad espacial empírica | Solo por punto | Definir/justificar la unidad espacial, validar por `EXPEDIENTE` y por esa unidad, y reportar contraste con validación aleatoria |
 | Baseline de frecuencia histórica por pliegue | `DummyClassifier` prior | Implementar baseline de tasa histórica de la unidad calculada solo con train de cada pliegue |
@@ -431,7 +439,7 @@ python -m pytest -q     # 33 pruebas
 
 1. **Muestreo no probabilístico.** Las campañas del OEFA priorizan zonas de influencia minera; los porcentajes no son prevalencia poblacional.
 2. **Datos censurados.** La imputación LD/2 es estándar pero introduce sesgo; por eso se reporta el análisis de sensibilidad. Falta un método formal.
-3. **Fondo geoquímico provisional.** El P25 local no es un fondo publicado y el plan exige reemplazarlo; además el resultado depende del fondo elegido para valores absolutos.
+3. **Fondo geoquímico sensible a la fuente.** El P25 local no es un fondo publicado; ya se calcula un escenario INGEMMET, pero sus muestras de prospección (2000/2013) no son directamente equivalentes al monitoreo OEFA y el resultado del PLI depende del fondo elegido para valores absolutos.
 4. **Deriva temporal.** El hold-out 2024–2026 tiene 49 muestras (regresión) y 63 (clasificación); el IC bootstrap es obligatorio para leerlo.
 5. **Causalidad.** SHAP explica el modelo, no el mecanismo ambiental. Las hipótesis de causa requieren verificación de campo.
 6. **Resolución espacial.** 193 puntos para todo un departamento; el mapa muestra puntos y celdas, no superficies continuas de riesgo. El tamaño de celda aún no tiene justificación empírica.
@@ -461,3 +469,4 @@ python run_pipeline.py --sin-cache   # reconstrucción total desde el CSV
 - NOAA (1996). *Sediment Quality Guidelines* — ERL/ERM (complemento para Ni).
 - Vargas, L., Perez, V., Castañeda, D., Tacuche, E., Pajares, C., Aguilar, P., De la Cruz, C., Pascual, O. & Vargas, J. (2017). *Prospección geoquímica de segunda fase en la cuenca Tambo: subcuencas Medio Tambo, Coralaque, Medio Alto Tambo, Ichuña y Alto Tambo*. INGEMMET, Boletín Serie B: Geología Económica, 43, 182 p.
 - Helsel, D. R. (2012). *Statistics for Censored Environmental Data Using Minitab and R*. Wiley.
+- INGEMMET (2022). *GEOCATMIN — Servicio REST `SERV_GEOQUIMICA_2022`, capa Sedimentos de Quebrada*. Instituto Geológico, Minero y Metalúrgico. `https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_GEOQUIMICA_2022/MapServer/0`.

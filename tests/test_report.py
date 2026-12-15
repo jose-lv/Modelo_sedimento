@@ -134,6 +134,51 @@ def test_mapa_folium_incluye_controles_y_capas(tmp_path):
     assert "tile.openstreetmap.org" not in texto
 
 
+def test_mapa_folium_muestra_escenario_ingemmet(tmp_path, monkeypatch):
+    pytest.importorskip("folium")
+    df = _riesgo_mapa()
+    metales = [
+        "Arsénico", "Cadmio", "Cromo", "Cobre",
+        "Mercurio", "Níquel", "Plomo", "Zinc",
+    ]
+    valores = [20.0, 0.5, 30.0, 40.0, 0.05, 15.0, 25.0, 80.0]
+    for metal, valor in zip(metales, valores):
+        df[metal] = valor
+    regional = pd.DataFrame({
+        "CODIGO": ["I-1", "I-2"],
+        "ANIO": [2000, 2013],
+        "REGION": ["Moquegua", "Moquegua"],
+        "CUENCA": ["Cuenca Tambo", "Cuenca Tambo"],
+        "PROYECTO": ["Franja 1", "Tambo"],
+        "LATITUD": [-16.9, -16.8],
+        "LONGITUD": [-70.6, -70.5],
+        **{metal: [valor * 0.5, valor * 0.5] for metal, valor in zip(metales, valores)},
+    })
+    monkeypatch.setattr(report.cfg, "ALCANCE", "moquegua")
+    monkeypatch.setattr(
+        report.geoquimica_ingemmet, "cargar_fondo_moquegua", lambda *a, **k: regional
+    )
+
+    ruta = report.mapa_folium(
+        df, ruta=tmp_path / "mapa.html", catastro_datos=False,
+    )
+    texto = Path(ruta).read_text(encoding="utf-8")
+
+    assert "PLI con fondo INGEMMET" in texto
+    assert "Cambio de PLI: INGEMMET − P25 local" in texto
+    assert "Sensibilidad de fondo" in texto
+    assert "Fondo regional INGEMMET" in texto
+    assert "Mediana (mg/kg)" in texto
+    assert "PLI_ingemmet" in texto
+    assert "delta_PLI_ingemmet" in texto
+    assert "pli_ing" in texto
+    assert "dpli" in texto
+    assert "BINS_DELTA_PLI" in texto
+    # La capa de referencia ya no dibuja los puntos INGEMMET en el mapa.
+    assert "id='ver-ingemmet'" not in texto
+    assert "var INGEMMET" not in texto
+
+
 def test_exportar_dataset_final_une_predicciones_por_id(tmp_path, monkeypatch):
     riesgo = _riesgo_sintetico().iloc[[0, 2, 4]].reset_index(drop=True)
     riesgo["id_muestra"] = ["a", "b", "c"]

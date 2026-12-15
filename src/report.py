@@ -13,6 +13,8 @@ import pandas as pd
 
 from . import catastro
 from . import config as cfg
+from . import geoquimica_ingemmet
+from . import indices
 from .utils import LOG, guardar_csv, guardar_json
 
 
@@ -41,6 +43,18 @@ BINS_PLI = [0.0, 1.0, 2.0, 3.0, 5.0, 10.0, np.inf]
 COLORES_PLI = ["#ffffcc", "#ffeda0", "#fed976", "#feb24c", "#fd8d3c", "#e31a1c"]
 ETIQUETAS_PLI = ["< 1", "1 – 2", "2 – 3", "3 – 5", "5 – 10", "≥ 10"]
 
+#: Cambio de PLI al usar el fondo regional INGEMMET en lugar del P25 local.
+#: Valores negativos indican que el PLI baja con el fondo regional.
+BINS_DELTA_PLI = [-999.0, -2.0, -1.0, -0.5, 0.0, 0.5, 1.0, np.inf]
+COLORES_DELTA_PLI = [
+    "#08519c", "#6baed6", "#c6dbef", "#f7f7f7",
+    "#fee0b6", "#fd8d3c", "#b2182b",
+]
+ETIQUETAS_DELTA_PLI = [
+    "≤ −2", "−2 a −1", "−1 a −0.5", "−0.5 a 0",
+    "0 a 0.5", "0.5 a 1", "≥ 1",
+]
+
 #: Probabilidad del clasificador de exceder al menos un PEL.
 BINS_PROB = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0001]
 COLORES_PROB = ["#f2f0f7", "#cbc9e2", "#9e9ac8", "#6a51a3", "#3f007d"]
@@ -67,6 +81,8 @@ SIMBOLOS_METALES = {
 MODOS_COLOR = {
     "nivel_riesgo": "Riesgo observado (CCME)",
     "PLI": "PLI observado",
+    "PLI_ingemmet": "PLI con fondo INGEMMET (sensibilidad)",
+    "delta_PLI_ingemmet": "Cambio de PLI: INGEMMET − P25 local",
     "cluster_kmeans": "Cluster K-Means",
     "cluster_gmm": "Cluster GMM",
     "PLI_predicho_mapa": "PLI predicho (OOF)",
@@ -495,6 +511,12 @@ def _color_modo(r: pd.Series, modo: str) -> str:
         return COLORES_NIVEL.get(str(r.get("nivel_riesgo", "Sin dato")), "#777777")
     if modo == "PLI":
         return _color_bins(r.get("PLI"), BINS_PLI, COLORES_PLI)
+    if modo == "PLI_ingemmet":
+        return _color_bins(r.get("PLI_ingemmet"), BINS_PLI, COLORES_PLI)
+    if modo == "delta_PLI_ingemmet":
+        return _color_bins(
+            r.get("delta_PLI_ingemmet"), BINS_DELTA_PLI, COLORES_DELTA_PLI
+        )
     if modo == "PLI_predicho_mapa":
         return _color_bins(r.get("PLI_predicho_mapa"), BINS_PLI, COLORES_PLI)
     if modo == "prob_riesgo_alto_mapa":
@@ -616,6 +638,40 @@ def _popup_celda(r: pd.Series) -> str:
     )
 
 
+def _preparar_ingemmet_mapa(
+    d: pd.DataFrame,
+) -> tuple[pd.DataFrame, pd.Series, pd.DataFrame | None]:
+    """Calcula el PLI con el fondo regional INGEMMET para el mapa de Moquegua."""
+    vacio = pd.Series(dtype=float)
+    if cfg.ALCANCE != "moquegua":
+        return d, vacio, None
+    if not all(m in d.columns for m in cfg.METALES_INDICE):
+        return d, vacio, None
+    try:
+        datos = geoquimica_ingemmet.cargar_fondo_moquegua()
+        if datos is None or datos.empty:
+            return d, vacio, None
+        fondo = indices.fondo_regional_ingemmet(
+            cfg.METALES_INDICE, percentil=50, alcance="moquegua", datos=datos
+        )
+        if len(fondo) < 4:
+            return d, vacio, None
+        d = d.copy()
+        d["PLI_ingemmet"] = indices.calcular_indices(
+            d, cfg.METALES_INDICE, fondo=fondo
+        )["PLI"]
+        pli_local = (
+            pd.to_numeric(d["PLI"], errors="coerce")
+            if "PLI" in d.columns
+            else pd.Series(np.nan, index=d.index, dtype=float)
+        )
+        d["delta_PLI_ingemmet"] = d["PLI_ingemmet"] - pli_local
+        return d, fondo, datos
+    except Exception as exc:  # el mapa debe generarse aun sin la capa regional
+        LOG.warning("No se pudo incorporar el fondo INGEMMET al mapa: %s", exc)
+        return d, vacio, None
+
+
 def _capa_celdas(zonas: pd.DataFrame, nombre: str, zona: int | None = None):
     import folium
 
@@ -694,6 +750,15 @@ def _leyenda_bins(titulo: str, serie, bins, colores, etiquetas, nota: str) -> st
     return _leyenda_html(titulo, filas, nota)
 
 
+def _leyenda_delta_pli(serie) -> str:
+    return _leyenda_bins(
+        "Cambio de PLI (INGEMMET − P25 local)", serie,
+        BINS_DELTA_PLI, COLORES_DELTA_PLI, ETIQUETAS_DELTA_PLI,
+        "Valores negativos = el PLI baja al usar el fondo regional INGEMMET. "
+        "Es una sensibilidad; no es un nivel normativo.",
+    )
+
+
 def _leyenda_clusters(titulo: str, serie, etiquetas: dict[int, str]) -> str:
     conteo = pd.to_numeric(serie, errors="coerce").dropna().astype(int).value_counts()
     filas = [
@@ -735,7 +800,9 @@ def _envolver_leyenda(modo: str, contenido: str, visible: bool = False) -> str:
 
 def _panel_controles(nombre_alcance: str = "Moquegua",
                      volver_href: str | None = None,
-                     n_catastro: int = 0) -> str:
+                     n_catastro: int = 0,
+                     fondo_ingemmet: pd.Series | None = None,
+                     n_ingemmet: int = 0) -> str:
     def opcion(valor: str) -> str:
         return f"<option value='{valor}'>{html.escape(MODOS_COLOR[valor])}</option>"
 
@@ -749,6 +816,12 @@ def _panel_controles(nombre_alcance: str = "Moquegua",
         + opcion("clase_predicha_mapa")
         + "</optgroup>"
     )
+    if fondo_ingemmet is not None and len(fondo_ingemmet):
+        opciones += (
+            "<optgroup label='Sensibilidad de fondo'>"
+            + opcion("PLI_ingemmet") + opcion("delta_PLI_ingemmet")
+            + "</optgroup>"
+        )
     bloque_catastro = ""
     if n_catastro:
         bloque_catastro = (
@@ -768,6 +841,27 @@ def _panel_controles(nombre_alcance: str = "Moquegua",
             "<span style='color:#1b9e77;'>■</span> En trámite<br>"
             "<span style='color:#a6761d;'>■</span> Cantera/planta · "
             "<span style='color:#777777;'>■</span> Extinguido/cautelar"
+            "</div></div>"
+        )
+    bloque_ingemmet = ""
+    if fondo_ingemmet is not None and len(fondo_ingemmet):
+        valores = " · ".join(
+            f"{SIMBOLOS_METALES.get(m, m)} {float(v):g}"
+            for m, v in fondo_ingemmet.items()
+            if pd.notna(v)
+        )
+        detalle = (
+            f"{n_ingemmet:,} sedimentos de quebrada (GEOCATMIN, 2000/2013). "
+            if n_ingemmet else ""
+        )
+        bloque_ingemmet = (
+            "<div style='border-top:1px solid #ddd;margin-top:6px;padding-top:6px;'>"
+            "<div style='font-weight:600;'>Fondo regional INGEMMET</div>"
+            "<div style='font-size:10px;color:#555;line-height:1.35;'>"
+            f"{detalle}"
+            f"Mediana (mg/kg): {html.escape(valores)}.<br>"
+            "Referencia externa de prospección; no es monitoreo OEFA. "
+            "En «Color de los puntos» puedes ver el PLI con este fondo y su cambio."
             "</div></div>"
         )
     enlace = ""
@@ -798,6 +892,7 @@ def _panel_controles(nombre_alcance: str = "Moquegua",
         "<input type='checkbox' id='ver-anomalias' checked> "
         "Anomalías (Isolation Forest)</label>"
         + bloque_catastro
+        + bloque_ingemmet
         + "<div style='font-size:10.5px;color:#555;border-top:1px solid #ddd;"
         "padding-top:5px;margin-top:5px;'>"
         "Los clusters describen patrones químicos; no son niveles de riesgo.</div>"
@@ -836,6 +931,8 @@ def _datos_mapa(d: pd.DataFrame) -> list[dict]:
             "lo": num(r.get("lon"), 6),
             "n": texto(r.get("nivel_riesgo")) or "Sin dato",
             "pli": num(r.get("PLI"), 3),
+            "pli_ing": num(r.get("PLI_ingemmet"), 3),
+            "dpli": num(r.get("delta_PLI_ingemmet"), 3),
             "ri": num(r.get("RI"), 1),
             "km": num(r.get("cluster_kmeans")),
             "gm": num(r.get("cluster_gmm")),
@@ -893,6 +990,8 @@ def _script_controles(mapa, capa_muestras, capas_celdas: dict,
         f"var COLORES_NIVEL = {json.dumps(COLORES_NIVEL)};\n"
         f"var BINS_PLI = {json.dumps(BINS_PLI[:-1])};\n"
         f"var COLORES_PLI = {json.dumps(COLORES_PLI)};\n"
+        f"var BINS_DELTA_PLI = {json.dumps(BINS_DELTA_PLI[:-1])};\n"
+        f"var COLORES_DELTA_PLI = {json.dumps(COLORES_DELTA_PLI)};\n"
         f"var BINS_PROB = {json.dumps(BINS_PROB[:-1])};\n"
         f"var COLORES_PROB = {json.dumps(COLORES_PROB)};\n"
         f"var COLORES_CLASE = {json.dumps({str(int(k)): v for k, v in COLORES_CLASE.items()})};\n"
@@ -932,6 +1031,15 @@ function popupMuestra(d) {
     "Metales &gt; PEL: " + fmt(d.np, 0) + " / 8 · " +
     "&gt; ISQG: " + fmt(d.ni, 0) + " / 8<br>" +
     "PLI: <b>" + fmt(d.pli) + "</b> · RI: " + fmt(d.ri, 0) + "<br>" +
+    "PLI con fondo INGEMMET: <b>" +
+    (d.pli_ing === null ? 's/d' : fmt(d.pli_ing)) + "</b>" +
+    (d.dpli === null ? "" :
+      " · Δ " + (Number(d.dpli) > 0 ? "+" : "") + fmt(d.dpli)) +
+    " <span style='color:#666;font-size:10px;'>(sensibilidad)</span><br>" +
+    "PLI &gt; 1: " +
+    (d.pli === null ? 's/d' : (Number(d.pli) > 1 ? 'Sí' : 'No')) +
+    (d.pli_ing === null ? "" :
+      " → " + (Number(d.pli_ing) > 1 ? 'Sí' : 'No')) + "<br>" +
     "Metal dominante (norma): " + esc(d.mn) + "<br>" +
     "Metal más enriquecido (CF): " + esc(d.mc) + "<br>" +
     "Cluster K-Means: " + esc(etiquetaCluster(d.km)) + "<br>" +
@@ -1059,6 +1167,8 @@ function colorBins(v, bins, cols) {
 function colorModo(d, modo) {
   if (modo === 'nivel_riesgo') { return COLORES_NIVEL[d.n] || '#777777'; }
   if (modo === 'PLI') { return colorBins(d.pli, BINS_PLI, COLORES_PLI); }
+  if (modo === 'PLI_ingemmet') { return colorBins(d.pli_ing, BINS_PLI, COLORES_PLI); }
+  if (modo === 'delta_PLI_ingemmet') { return colorBins(d.dpli, BINS_DELTA_PLI, COLORES_DELTA_PLI); }
   if (modo === 'PLI_predicho_mapa') { return colorBins(d.pp, BINS_PLI, COLORES_PLI); }
   if (modo === 'prob_riesgo_alto_mapa') { return colorBins(d.pr, BINS_PROB, COLORES_PROB); }
   if (modo === 'clase_predicha_mapa') {
@@ -1204,11 +1314,16 @@ def mapa_folium(riesgo: pd.DataFrame, patrones: pd.DataFrame | None = None,
         "fuente_prob", "clase_predicha", "clase_predicha_mapa",
     ])
 
+    d, fondo_ingemmet, datos_ingemmet = _preparar_ingemmet_mapa(d)
+    tiene_ingemmet = bool(
+        "PLI_ingemmet" in d.columns and d["PLI_ingemmet"].notna().any()
+    )
+
     if "nivel_riesgo" not in d.columns:
         d["nivel_riesgo"] = "Sin dato"
     d["nivel_riesgo"] = d["nivel_riesgo"].fillna("Sin dato").astype(str)
-    for c in ("PLI", "cluster_kmeans", "cluster_gmm", "PLI_predicho_mapa",
-              "prob_riesgo_alto_mapa", "clase_predicha_mapa"):
+    for c in ("PLI", "PLI_ingemmet", "cluster_kmeans", "cluster_gmm",
+              "PLI_predicho_mapa", "prob_riesgo_alto_mapa", "clase_predicha_mapa"):
         if c not in d.columns:
             d[c] = np.nan
     if "es_anomalia" not in d.columns:
@@ -1248,6 +1363,8 @@ def mapa_folium(riesgo: pd.DataFrame, patrones: pd.DataFrame | None = None,
         ).add_to(fg_anom)
     fg_anom.add_to(mapa)
 
+    n_ingemmet = int(len(datos_ingemmet)) if datos_ingemmet is not None else 0
+
     leyendas = {
         "nivel_riesgo": _leyenda_riesgo(d),
         "PLI": _leyenda_pli(
@@ -1272,6 +1389,29 @@ def mapa_folium(riesgo: pd.DataFrame, patrones: pd.DataFrame | None = None,
         ),
         "clase_predicha_mapa": _leyenda_clase(d["clase_predicha_mapa"]),
     }
+    if tiene_ingemmet:
+        mediana_txt = ", ".join(
+            f"{SIMBOLOS_METALES.get(m, m)} {float(v):g}"
+            for m, v in fondo_ingemmet.items() if pd.notna(v)
+        )
+        pli_local = pd.to_numeric(d["PLI"], errors="coerce")
+        pli_ing = pd.to_numeric(d["PLI_ingemmet"], errors="coerce")
+        nota_ing = (
+            "Fondo regional mediano de sedimentos de quebrada INGEMMET/GEOCATMIN "
+            f"({mediana_txt} mg/kg). "
+            f"PLI mediano: P25 local {pli_local.median():.2f} → INGEMMET "
+            f"{pli_ing.median():.2f}; muestras con PLI > 1: "
+            f"{100 * (pli_local > 1).mean():.1f} % → "
+            f"{100 * (pli_ing > 1).mean():.1f} %. "
+            "Referencia externa de prospección; no es monitoreo OEFA ni un "
+            "nivel normativo."
+        )
+        leyendas["PLI_ingemmet"] = _leyenda_pli(
+            "PLI con fondo INGEMMET", d["PLI_ingemmet"], nota_ing,
+        )
+        leyendas["delta_PLI_ingemmet"] = _leyenda_delta_pli(
+            d["delta_PLI_ingemmet"]
+        )
     html_leyendas = "".join(
         _envolver_leyenda(modo, contenido, visible=(modo == "nivel_riesgo"))
         for modo, contenido in leyendas.items()
@@ -1281,6 +1421,8 @@ def mapa_folium(riesgo: pd.DataFrame, patrones: pd.DataFrame | None = None,
         folium.Element(_panel_controles(
             nombre_alcance or cfg.ALCANCE_SPEC["nombre"], volver_href,
             n_catastro=n_catastro,
+            fondo_ingemmet=fondo_ingemmet if tiene_ingemmet else None,
+            n_ingemmet=n_ingemmet,
         ))
     )
     mapa.get_root().html.add_child(
@@ -1591,12 +1733,19 @@ def escribir_resumen(contexto: dict) -> str:
             "corteza de Turekian & Wedepohl. El fondo es distinto del usado en "
             "Moquegua, por lo que los PLI de ambos alcances no deben compararse "
             "valor a valor, sino por su distribución y su nivel normativo. "
-            "El plan exige sustituirlo por un fondo regional publicado."
+            "El escenario regional INGEMMET (GEOCATMIN, sedimentos de quebrada) "
+            "está calculado para Moquegua; el plan exige un fondo regional publicado "
+            "también para el alcance nacional."
             if cfg.ALCANCE == "peru" else
-            "- **Fondo geoquímico (provisional)**: P25 local como escenario principal, con "
-            "sensibilidad a P10/P25/P50 y a la corteza de Turekian & Wedepohl. "
-            "El plan exige sustituirlo por un fondo regional publicado y citado, "
-            "conservando el P25 solo como sensibilidad."
+            "- **Fondo geoquímico**: P25 local como escenario principal, con "
+            "sensibilidad a P10/P25/P50, a la corteza de Turekian & Wedepohl y a la "
+            "mediana regional de 541 sedimentos de quebrada del INGEMMET "
+            "(GEOCATMIN, capa Sedimentos de Quebrada, REGION='Moquegua'; valores "
+            "<LD sustituidos por LD/2). El escenario INGEMMET es una referencia "
+            "externa de prospección (2000/2013), no monitoreo ambiental OEFA, y no "
+            "entra como variable de los modelos. El plan exige que el fondo regional "
+            "publicado sea el escenario principal; falta justificar comparabilidad "
+            "metodológica y dominio litológico antes de promoverlo."
         ),
         "- **Guías**: CCME ISQG/PEL para 8 metales; Ni se complementa con "
         "NOAA ERL/ERM porque CCME no publica valor para ese metal.",

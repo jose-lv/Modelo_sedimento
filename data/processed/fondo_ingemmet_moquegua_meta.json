@@ -1,0 +1,55 @@
+{
+  "fuente": "INGEMMET - GEOCATMIN",
+  "servicio": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_GEOQUIMICA_2022/MapServer",
+  "capa": "Sedimentos de Quebrada (id 0)",
+  "url_consulta": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_GEOQUIMICA_2022/MapServer/0/query",
+  "where": "REGION='Moquegua'",
+  "consultado_en": "2026-12-15T17:40:11+00:00",
+  "n_registros": 541,
+  "n_proyectos": 2,
+  "anios": [
+    2000,
+    2013
+  ],
+  "regiones": [
+    "Moquegua"
+  ],
+  "cuencas": [
+    "Cuenca Honda 2",
+    "Cuenca Ilo-Moquegua",
+    "Cuenca Locumba",
+    "Cuenca Tambo",
+    "Intercuenca 13171",
+    "Intercuenca 13174",
+    "Intercuenca 13175"
+  ],
+  "metales": [
+    "Arsénico",
+    "Cadmio",
+    "Cromo",
+    "Cobre",
+    "Mercurio",
+    "Níquel",
+    "Plomo",
+    "Zinc"
+  ],
+  "unidades": "mg/kg (ppm)",
+  "metodo_censura": "ld_medio",
+  "factor_censura": 0.5,
+  "columnas_censuradas": [
+    "censurado_Arsénico",
+    "censurado_Cadmio",
+    "censurado_Cromo",
+    "censurado_Cobre",
+    "censurado_Mercurio",
+    "censurado_Níquel",
+    "censurado_Plomo",
+    "censurado_Zinc"
+  ],
+  "advertencia": "Datos de prospección geológico-minera del INGEMMET (no monitoreo ambiental OEFA). Referencia externa para el fondo regional; no se usan como variables de entrenamiento.",
+  "licencia_uso": "Información referencial y de consulta publicada por INGEMMET.",
+  "distribucion_anios": {
+    "2000": 278,
+    "2013": 263
+  }
+}

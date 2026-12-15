@@ -382,6 +382,36 @@ def shap_waterfall(valores_fila, base_value, X_fila: pd.Series, titulo: str, nom
     return ruta
 
 
+def sensibilidad_fondo_barras(resumen: pd.DataFrame, nombre: str = "21_sensibilidad_fondo"):
+    """Compara el PLI mediano y el % de PLI > 1 entre fondos geoquímicos."""
+    if resumen is None or resumen.empty:
+        return None
+    d = resumen.iloc[::-1].reset_index(drop=True)
+    colores = []
+    for esc in d["escenario"]:
+        if esc == "P25":
+            colores.append("#2c7bb6")
+        elif esc == "INGEMMET_mediana":
+            colores.append("#1b9e77")
+        elif esc == "Corteza":
+            colores.append("#7f7f7f")
+        else:
+            colores.append("#abd9e9")
+    fig, axes = plt.subplots(1, 2, figsize=(10, max(3.2, 0.48 * len(d) + 1.6)), sharey=True)
+    axes[0].barh(d["escenario"], d["mediana_PLI"], color=colores)
+    axes[0].axvline(1.0, color="#d7191c", ls="--", lw=1, label="PLI = 1")
+    axes[0].set_xlabel("PLI mediano")
+    axes[0].set_title("PLI mediano según fondo")
+    axes[0].legend(fontsize=7, loc="lower right")
+    axes[1].barh(d["escenario"], d["pct_PLI_mayor_1"], color=colores)
+    axes[1].set_xlabel("% de muestras con PLI > 1")
+    axes[1].set_title("Frecuencia de PLI > 1")
+    fig.suptitle("Sensibilidad del PLI al fondo geoquímico (Bn)", y=1.02)
+    for ax in axes:
+        ax.tick_params(labelsize=8)
+    return guardar_figura(fig, nombre)
+
+
 def excedencias_por_parametro(riesgo: pd.DataFrame, guias: pd.DataFrame, nombre: str = "19_excedencias"):
     filas = []
     for _, g in guias.iterrows():
