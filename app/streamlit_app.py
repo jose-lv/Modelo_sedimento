@@ -84,7 +84,7 @@ def cargar_catastro() -> dict:
     """Capa compacta de concesiones mineras de Moquegua."""
     try:
         from src.report import cargar_capa_catastro
-        return cargar_capa_catastro("moquegua") or {}
+        return cargar_capa_catastro() or {}
     except Exception:
         return {}
 

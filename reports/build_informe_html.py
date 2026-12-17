@@ -8,8 +8,6 @@ Genera una versión HTML autocontenida de un informe Markdown.
 
 Uso:
     python reports/build_informe_html.py
-    python reports/build_informe_html.py --md reports/peru/INFORME_PROYECTO.md \
-        --html reports/peru/INFORME_PROYECTO.html --titulo "Perú"
 """
 from __future__ import annotations
 
@@ -226,7 +224,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Markdown → HTML autocontenido")
     p.add_argument("--md", default=str(MD), help="ruta del Markdown de entrada")
     p.add_argument("--html", default=str(HTML), help="ruta del HTML de salida")
-    p.add_argument("--titulo", default="Moquegua", help="nombre del alcance")
+    p.add_argument("--titulo", default="Moquegua", help="título del informe")
     args = p.parse_args()
     build(args.md, args.html, args.titulo)
 

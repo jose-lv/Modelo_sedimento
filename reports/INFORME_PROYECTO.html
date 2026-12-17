@@ -136,14 +136,6 @@
 Fuente de datos: Registro de Monitoreos Ambientales del OEFA, matriz sedimento<br />
 Periodo analizado: 2013–2026<br />
 Muestras: 394 · Puntos de muestreo: 193 · Distritos: 7</p>
-<blockquote>
-<p><strong>Alcance nacional disponible:</strong> este informe documenta el MVP de Moquegua.
-El mismo método aplicado a todas las muestras de sedimento del OEFA se
-presenta en <a href="peru/INFORME_PROYECTO.html"><code>reports/peru/INFORME_PROYECTO.html</code></a>
-(versión Markdown: <a href="peru/INFORME_PROYECTO.md"><code>peru/INFORME_PROYECTO.md</code></a>).
-Los mapas de ambos alcances se alternan en
-<a href="mapa_focos.html"><code>reports/mapa_focos.html</code></a>.</p>
-</blockquote>
 <hr />
 <h2 id="contenido">Contenido</h2>
 <ol>
@@ -631,9 +623,9 @@ DSR · 5. Evaluación  → calidad de software, reproducibilidad, modelos, valid
 <hr />
 <h2 id="6-medidas-de-contaminación">6. Medidas de contaminación</h2>
 <p>Esta sección explica <strong>cómo se midió</strong> la contaminación. Se usaron cuatro índices clásicos y una comparación normativa.</p>
-<h3 id="61-fondo-geoquímico-local-bn">6.1 Fondo geoquímico local (Bn)</h3>
+<h3 id="61-fondo-geoquímico-bn">6.1 Fondo geoquímico (Bn)</h3>
 <p>Para saber si una concentración es “alta”, hay que compararla con un valor de referencia. Ese valor se llama <strong>fondo geoquímico</strong> (<code>Bn</code>).</p>
-<p>En este proyecto se usó el <strong>percentil 25 (P25)</strong> de las propias muestras de Moquegua para cada metal. La idea es representar el nivel “habitual” o “de fondo” de la cuenca, sin depender de promedios globales que no reflejan la geología local.</p>
+<p>En este proyecto se usó como escenario principal el <strong>percentil 25 (P25)</strong> de las propias muestras de Moquegua para cada metal. La idea es representar el nivel “habitual” o “de fondo” de la cuenca, sin depender de promedios globales que no reflejan la geología local.</p>
 <table>
 <thead>
 <tr>
@@ -677,7 +669,7 @@ DSR · 5. Evaluación  → calidad de software, reproducibilidad, modelos, valid
 </tbody>
 </table>
 <p><strong>Por qué P25 y no la corteza promedio.</strong> La corteza de Turekian &amp; Wedepohl (1961) es una referencia global. Moquegua tiene una geología distinta, con aportes volcánicos y mineralizados. Usar la corteza puede subestimar o sobreestimar el enriquecimiento local. El P25 local es una aproximación más realista.</p>
-<p><strong>Sensibilidad.</strong> Se probaron P10, P25, P50 y corteza:</p>
+<p><strong>Sensibilidad.</strong> Se probaron P10, P25, P50, corteza y un fondo regional externo INGEMMET:</p>
 <table>
 <thead>
 <tr>
@@ -712,9 +704,16 @@ DSR · 5. Evaluación  → calidad de software, reproducibilidad, modelos, valid
   <td style="text-align:right">37.6 %</td>
   <td style="text-align:right">0.9972</td>
 </tr>
+<tr>
+  <td>INGEMMET (mediana)</td>
+  <td style="text-align:right">0.876</td>
+  <td style="text-align:right">43.4 %</td>
+  <td style="text-align:right">0.9997</td>
+</tr>
 </tbody>
 </table>
 <p>La <strong>correlación de rangos es casi perfecta</strong> (≥ 0.997). El valor absoluto del PLI cambia con el fondo, pero el orden de las muestras se mantiene. Eso significa que las zonas críticas y el ranking no dependen de una elección arbitraria del fondo.</p>
+<p><strong>Fondo regional INGEMMET.</strong> Se descargaron de GEOCATMIN (<code>SERV_GEOQUIMICA_2022/MapServer/0</code>, capa <em>Sedimentos de Quebrada</em>) los <strong>541 sedimentos de quebrada</strong> de <code>REGION='Moquegua'</code> (278 del año 2000 y 263 de 2013). Los valores <code>&lt; LD</code> se sustituyeron por <code>LD/2</code> y se marcaron como censurados; los <code>N.R.</code> quedaron como faltantes. Para cada metal se calculó <strong>una sola mediana departamental</strong> con todas las muestras (no un fondo por área de influencia ni interpolado): As 13, Cd 1, Cr 22, Cu 36.5, Hg 0.04, Ni 11, Pb 13.3 y Zn 66 mg/kg. Ese mismo vector se aplicó a todas las muestras OEFA. El escenario INGEMMET reduce el PLI mediano de 2.445 a 0.876 y las muestras con PLI &gt; 1 de 79.7 % a 43.4 % (143 muestras dejan de superar 1, ninguna pasa en sentido contrario), aunque el orden relativo se conserva (Spearman 0.9997). Es una <strong>referencia externa de prospección geológico-minera</strong> (no monitoreo ambiental OEFA), no se usa como variable de entrenamiento y tiene limitaciones: la cobertura es desigual (459 de 541 muestras son de la cuenca Tambo), mezcla años 2000 y 2013, y el Cd muestra mediana exactamente en 1 mg/kg, compatible con un límite de reporte que conviene verificar. Por eso se mantiene como escenario de sensibilidad y no como fondo principal.</p>
 <h3 id="62-factor-de-contaminación-cf">6.2 Factor de contaminación (CF)</h3>
 <p>Para cada metal <code>i</code>:</p>
 <pre><code class="language-text">CF_i = C_i / Bn_i
@@ -2080,6 +2079,10 @@ permite cambiar la variable que colorea los puntos y superponer capas:</p>
   <td>riesgo normativo CCME (por defecto), PLI observado</td>
 </tr>
 <tr>
+  <td>Sensibilidad de fondo</td>
+  <td>PLI con fondo INGEMMET y cambio de PLI (INGEMMET − P25 local), solo Moquegua</td>
+</tr>
+<tr>
   <td>Patrones (no son riesgo)</td>
   <td>cluster K-Means, cluster GMM</td>
 </tr>
@@ -2135,11 +2138,13 @@ riesgo y ofrece la descarga del HTML completo con todas las capas.</p>
 <h3 id="122-pruebas">12.2 Pruebas</h3>
 <pre><code class="language-bash">python -m pytest -q
 </code></pre>
-<p>Resultado: <strong>30 pruebas aprobadas</strong>.</p>
+<p>Resultado: <strong>36 pruebas aprobadas</strong>.</p>
 <ul>
 <li><code>tests/test_no_leakage.py</code>: los 8 metales del índice y sus derivadas nunca entran como features; <code>verificar_no_fuga</code> aborta; ninguna feature reproduce el PLI.</li>
 <li><code>tests/test_indices.py</code>: PLI = media geométrica de CF, Igeo = log2(CF/1.5), RI ponderado por toxicidad, mínimo de 4 metales, cortes de nivel y coherencia PEL &gt; ISQG.</li>
-<li><code>tests/test_report.py</code>: las zonas se agregan y ordenan por severidad; <code>top=None</code> devuelve todas las celdas; el ranking usa <code>metal_dominante_normativo</code> y conserva el CF como columna aparte; la geometría de 5 × 5 km usa cuatro esquinas UTM; el mapa genera capas, leyendas y controles; las predicciones se unen por <code>id_muestra</code>.</li>
+<li><code>tests/test_geoquimica_ingemmet.py</code>: lectura de valores censurados (<code>&lt;LD</code>, <code>N.R.</code>), normalización de sedimentos de quebrada, mediana regional, comparación por metal y escenario INGEMMET en la sensibilidad del PLI.</li>
+<li><code>tests/test_report.py</code>: las zonas se agregan y ordenan por severidad; <code>top=None</code> devuelve todas las celdas; el ranking usa <code>metal_dominante_normativo</code> y conserva el CF como columna aparte; la geometría de 5 × 5 km usa cuatro esquinas UTM; el mapa genera capas, leyendas, controles, escenario de cambio de PLI con fondo INGEMMET y predicciones unidas por <code>id_muestra</code>.</li>
+<li><code>tests/test_catastro.py</code>: lectura del catastro minero, capa procesada de Moquegua y popup de concesiones en el mapa.</li>
 </ul>
 <h3 id="123-reproducibilidad">12.3 Reproducibilidad</h3>
 <p><code>config/run_config.json</code> registra:</p>
@@ -2165,7 +2170,7 @@ riesgo y ofrece la descarga del HTML completo con todas las capas.</p>
 <ol>
 <li><strong>Muestreo no probabilístico.</strong> Los datos provienen de acciones de supervisión del OEFA, no de un diseño aleatorio, y no están restringidos a zonas mineras. Los porcentajes (79.7 % PLI &gt; 1, 66.5 % &gt; PEL) describen la <strong>muestra analizada</strong>, no la prevalencia de todos los cuerpos de agua de Moquegua.</li>
 <li><strong>Datos censurados.</strong> El MVP imputa LD/2 y guarda un indicador de censura. El plan prevé además métodos formales para datos censurados (Helsel, 2012).</li>
-<li><strong>Fondo geoquímico.</strong> El MVP usa el P25 local como fondo principal; el plan exige sustituirlo por un valor publicado y citado, conservando el P25 solo como sensibilidad.</li>
+<li><strong>Fondo geoquímico.</strong> El MVP usa el P25 local como fondo principal y ya calcula un escenario regional INGEMMET (541 sedimentos de quebrada, mediana única por metal) como sensibilidad; falta justificar la comparabilidad metodológica y asignar dominio litológico o fondo por cuenca antes de promoverlo a escenario principal.</li>
 <li><strong>Deriva temporal.</strong> El hold-out 2024–2026 tiene 49 muestras para regresión y 63 para clasificación. El AUC de priorización es 0.824 (logística) y 0.798 [0.679, 0.909] (Random Forest); cifras a leer como orientativas.</li>
 <li><strong>Causalidad.</strong> SHAP explica el modelo de regresión, no el mecanismo ambiental. Las hipótesis de fuente (minería, geología, hidrotermalismo) requieren verificación de campo.</li>
 <li><strong>Resolución espacial.</strong> 193 puntos para todo un departamento es poco. El mapa muestra puntos y una agregación en celdas, no superficies continuas de riesgo; el tamaño de celda queda pendiente de justificación empírica.</li>
@@ -2482,7 +2487,15 @@ riesgo y ofrece la descarga del HTML completo con todas las capas.</p>
 </tr>
 <tr>
   <td><code>reports/tables/sensibilidad_fondo.csv</code></td>
-  <td>P10/P25/P50/corteza</td>
+  <td>P10/P25/P50/corteza/INGEMMET</td>
+</tr>
+<tr>
+  <td><code>reports/tables/fondo_geoquimico_por_metal.csv</code></td>
+  <td>Comparación de fondos por metal y censura INGEMMET</td>
+</tr>
+<tr>
+  <td><code>data/processed/fondo_ingemmet_moquegua.csv</code></td>
+  <td>Sedimentos de quebrada INGEMMET normalizados (541 muestras)</td>
 </tr>
 <tr>
   <td><code>reports/tables/sensibilidad_censura.csv</code></td>

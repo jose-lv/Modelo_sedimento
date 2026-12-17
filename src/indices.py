@@ -171,24 +171,17 @@ def fondo_regional_ingemmet(
     metales: list[str] | None = None,
     percentil: int = 50,
     cuencas: list[str] | None = None,
-    alcance: str | None = None,
     datos: pd.DataFrame | None = None,
 ) -> pd.Series:
     """
     Bn regional externo a partir de sedimentos de quebrada del INGEMMET.
 
-    Para Moquegua usa la tabla procesada de ``SERV_GEOQUIMICA_2022`` (capa 0,
+    Usa la tabla procesada de ``SERV_GEOQUIMICA_2022`` (capa 0,
     ``REGION='Moquegua'``), que se descarga de GEOCATMIN si no existe. El
-    valor por defecto es la mediana robusta (percentil 50). Para otros
-    alcances devuelve una serie vacía: no se aplica un fondo de Moquegua al
-    resto del país.
+    valor por defecto es la mediana robusta (percentil 50).
     """
     metales = metales or cfg.METALES_INDICE
-    clave = (alcance or cfg.ALCANCE).strip().lower()
     if datos is None:
-        if clave != "moquegua":
-            LOG.info("Fondo regional INGEMMET no definido para %s; se omite", clave)
-            return pd.Series(dtype=float)
         datos = geoquimica_ingemmet.cargar_fondo_moquegua()
     if datos is None or datos.empty:
         LOG.warning("Sin datos regionales INGEMMET para el fondo geoquímico")
@@ -224,7 +217,6 @@ def fondo_regional_ingemmet(
 def tabla_fondo_geoquimico(
     ancho: pd.DataFrame,
     metales: list[str] | None = None,
-    alcance: str | None = None,
     datos_regionales: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Compara los valores de fondo por metal entre escenarios y fuentes."""
@@ -234,14 +226,14 @@ def tabla_fondo_geoquimico(
         return pd.DataFrame()
     cuantiles = ancho[presentes].quantile([0.10, 0.25, 0.50], numeric_only=True)
     ing = fondo_regional_ingemmet(
-        presentes, percentil=50, alcance=alcance, datos=datos_regionales
+        presentes, percentil=50, datos=datos_regionales
     )
     ing_p25 = fondo_regional_ingemmet(
-        presentes, percentil=25, alcance=alcance, datos=datos_regionales
+        presentes, percentil=25, datos=datos_regionales
     )
 
     datos = datos_regionales
-    if datos is None and (alcance or cfg.ALCANCE).strip().lower() == "moquegua":
+    if datos is None:
         datos = geoquimica_ingemmet.cargar_fondo_moquegua()
 
     filas = []
@@ -443,7 +435,6 @@ def calcular_indices(
 def sensibilidad_fondo(
     ancho: pd.DataFrame,
     metales: list[str] | None = None,
-    alcance: str | None = None,
     datos_regionales: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """PLI bajo distintos fondos geoquímicos y su correlación de rangos."""
@@ -457,7 +448,7 @@ def sensibilidad_fondo(
     escenarios["Corteza"] = calcular_indices(ancho, metales, fondo=corteza)["PLI"]
 
     fondo_ing = fondo_regional_ingemmet(
-        metales, percentil=50, alcance=alcance, datos=datos_regionales
+        metales, percentil=50, datos=datos_regionales
     )
     presentes = [m for m in metales if m in ancho.columns]
     if len(fondo_ing.reindex(presentes).dropna()) >= 4:

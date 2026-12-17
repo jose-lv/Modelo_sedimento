@@ -58,7 +58,6 @@ COLUMNAS_METADATA = [
 
 def ruta_fondo_moquegua() -> Path:
     """CSV procesado (versionado) con los sedimentos de quebrada de Moquegua."""
-    # Ruta fija del alcance Moquegua: no debe cambiar al activar ``--alcance peru``.
     return cfg.ROOT / "data" / "processed" / "fondo_ingemmet_moquegua.csv"
 
 

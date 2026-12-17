@@ -42,26 +42,6 @@ def get_logger(name: str = "pmv") -> logging.Logger:
 LOG = get_logger()
 
 
-def actualizar_archivo_log() -> None:
-    """
-    Redirige el log al directorio del alcance activo.
-
-    ``LOG`` se crea al importar ``utils`` (antes de que ``run_pipeline`` llame a
-    ``configurar_alcance``), así que el handler de archivo se recrea después.
-    """
-    logger = logging.getLogger("pmv")
-    for handler in list(logger.handlers):
-        if isinstance(handler, logging.FileHandler):
-            logger.removeHandler(handler)
-            handler.close()
-    cfg.LOGS.mkdir(parents=True, exist_ok=True)
-    fh = logging.FileHandler(cfg.LOGS / "pipeline.log", mode="a", encoding="utf-8")
-    fh.setFormatter(logging.Formatter(
-        "%(asctime)s | %(levelname)-7s | %(message)s", "%H:%M:%S"
-    ))
-    logger.addHandler(fh)
-
-
 @contextmanager
 def paso(nombre: str):
     """Cronometra y registra un paso del pipeline."""

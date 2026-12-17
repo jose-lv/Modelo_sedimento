@@ -6,7 +6,7 @@ Implementación ejecutable del plan de tesis homónimo, sobre el registro públi
 
 > **Informe completo:** [`reports/INFORME_PROYECTO.md`](reports/INFORME_PROYECTO.md) · [versión HTML autocontenida](reports/INFORME_PROYECTO.html) · [Resumen del MVP](reports/RESUMEN_MVP.md)
 >
-> **Mapas:** [`reports/mapa_focos.html`](reports/mapa_focos.html) (alterna Moquegua y Perú).
+> **Mapas:** [`reports/mapa_focos.html`](reports/mapa_focos.html).
 
 ---
 
@@ -154,33 +154,30 @@ Se descarta `PLI > 1` (79.7 % positivos, modelo trivialmente optimista) y se usa
 
 El CF sobrepondera metales con fondo muy bajo (p. ej. Hg). Por eso el **ranking de puntos, las zonas críticas y el mapa** usan `metal_dominante_normativo`; el CF se mantiene como indicador de enriquecimiento relativo.
 
-### 3.8 Mapas interactivos: Moquegua y Perú
+### 3.8 Mapa interactivo de Moquegua
 
-`reports/mapa_focos.html` es un **envoltorio** con un botón para alternar entre el mapa de Moquegua y el de todo el Perú. Cada alcance conserva su mapa individual, autocontenido (Folium + Leaflet):
-
-- `reports/mapa_focos_moquegua.html` — MVP de Moquegua.
-- `reports/peru/mapa_focos.html` — las 23 regiones del OEFA.
+`reports/mapa_focos.html` es un mapa autocontenido (Folium + Leaflet) de los focos críticos de Moquegua.
 
 El mapa base es el lienzo claro de Esri con etiquetas de referencia; se evita OpenStreetMap porque bloquea teselas cuando el HTML se abre con `file://`. El panel superior derecho permite cambiar la variable que colorea los puntos:
 
 | Grupo | Capas |
 |---|---|
 | Observado | riesgo normativo CCME (por defecto), PLI observado |
-| Sensibilidad de fondo | PLI con fondo INGEMMET y Cambio de PLI (INGEMMET − P25 local), solo Moquegua |
+| Sensibilidad de fondo | PLI con fondo INGEMMET y Cambio de PLI (INGEMMET − P25 local) |
 | Patrones (no son riesgo) | cluster K-Means, cluster GMM |
 | Predicho | PLI predicho, probabilidad de exceder ≥ 1 PEL, clase predicha |
 
 Decisiones de lectura:
 
-- **Un solo conjunto de marcadores.** El mapa pinta los puntos una vez y los recolorea desde JavaScript; con el Perú completo el archivo sigue pesando pocos MB.
-- **Coordenadas por zona UTM.** El Perú abarca zonas 17S, 18S y 19S; cada fila se proyecta con su `TXZONA`.
+- **Un solo conjunto de marcadores.** El mapa pinta los puntos una vez y los recolorea desde JavaScript para mantener el archivo ligero.
+- **Coordenadas UTM.** Cada fila se proyecta a lat/lon usando su zona UTM (19S en Moquegua).
 - **Clusters ≠ riesgo.** La paleta de clusters es distinta de la escala CCME; un cluster describe una firma química, no un nivel de peligro.
 - **Predicciones honestas.** Para muestras con predicción fuera de fold (OOF) se usa esa predicción; si no existe, el popup indica `modelo final (in-sample)`.
 - **Anomalías.** La casilla superpone anillos negros discontinuos (Isolation Forest, percentil 95).
-- **Celdas de 5 × 5 km.** Se muestran las 15 celdas críticas o todas las celdas con datos. En Perú el código incluye la zona UTM (`18_74_1633`).
+- **Celdas de 5 × 5 km.** Se muestran las 15 celdas críticas o todas las celdas con datos, identificadas por su esquina suroeste en UTM (p. ej. `74_1633`).
 - **Trazabilidad.** El popup muestra muestra, distrito, fecha, nivel CCME, PLI, RI, PLI con fondo INGEMMET (cuando existe), metales sobre PEL/ISQG, metal dominante normativo, metal enriquecido por CF, clusters, anomalía, predicciones y fuente de cada predicción.
-- **Fondo regional INGEMMET (cambio de PLI).** En el mapa de Moquegua, el selector «PLI con fondo INGEMMET (sensibilidad)» recolorea los puntos con el PLI calculado usando la mediana de los 541 sedimentos de quebrada del INGEMMET, y «Cambio de PLI: INGEMMET − P25 local» muestra directamente ΔPLI por punto (azul = baja el PLI con el fondo regional, rojo = sube). La leyenda resume la comparación (PLI mediano 2.44 → 0.88; muestras con PLI > 1: 79.7 % → 43.4 %), el popup indica el PLI con ambos fondos y si cambia el estado «PLI > 1», y el panel muestra las medianas por metal (mg/kg). Es una referencia externa de prospección (GEOCATMIN, 2000/2013), no monitoreo OEFA; no se muestra en el alcance Perú porque la capa procesada es solo de Moquegua.
-- **Concesiones mineras (catastro).** La casilla «Concesiones mineras» dibuja polígonos del catastro minero oficial (fuente `CMI_WGS84.zip`), filtrados a Moquegua en el mapa departamental y completos para Perú. El color resume el estado legal (titulado, en trámite, cantera/planta, extinguido/cautelar) y, al hacer clic en un polígono, el popup muestra nombre de la concesión, estado legal, sustancia y superficie en hectáreas, además del titular, código y distrito. Los polígonos se dibujan solo para la vista actual (con un tope de 5 000) para mantener el mapa ágil. La capa es una referencia de derechos mineros vigentes o históricos: no demuestra que exista actividad minera en el punto.
+- **Fondo regional INGEMMET (cambio de PLI).** El selector «PLI con fondo INGEMMET (sensibilidad)» recolorea los puntos con el PLI calculado usando la mediana de los 541 sedimentos de quebrada del INGEMMET, y «Cambio de PLI: INGEMMET − P25 local» muestra directamente ΔPLI por punto (azul = baja el PLI con el fondo regional, rojo = sube). La leyenda resume la comparación (PLI mediano 2.44 → 0.88; muestras con PLI > 1: 79.7 % → 43.4 %), el popup indica el PLI con ambos fondos y si cambia el estado «PLI > 1», y el panel muestra las medianas por metal (mg/kg). Es una referencia externa de prospección (GEOCATMIN, 2000/2013), no monitoreo OEFA.
+- **Concesiones mineras (catastro).** La casilla «Concesiones mineras» dibuja polígonos del catastro minero oficial (fuente `CMI_WGS84.zip`) filtrados a Moquegua. El color resume el estado legal (titulado, en trámite, cantera/planta, extinguido/cautelar) y, al hacer clic en un polígono, el popup muestra nombre de la concesión, estado legal, sustancia y superficie en hectáreas, además del titular, código y distrito. Los polígonos se dibujan solo para la vista actual (con un tope de 5 000) para mantener el mapa ágil. La capa es una referencia de derechos mineros vigentes o históricos: no demuestra que exista actividad minera en el punto.
 
 El tablero de Streamlit mantiene la vista simple por riesgo normativo y el mismo popup enriquecido; incorpora también la capa de concesiones mineras de Moquegua con el mismo popup. El botón de descarga entrega el HTML completo con todas las capas.
 
@@ -194,8 +191,6 @@ El modelo **no** se entrena directamente con el CSV crudo del OEFA. La cadena es
 | `data/processed/dataset_ancho.csv` | Una fila por muestra, parámetros homologados (sin índices). |
 | **`data/processed/dataset_riesgo.csv`** | **Insumo del modelado**: muestra + índices + nivel de riesgo + variables de modelado. |
 | `data/processed/dataset_final.csv` | `dataset_riesgo` + clusters + predicciones; es el que consume el tablero. |
-
-Para el alcance Perú, los artefactos equivalentes están en `data/processed/peru/`, `models/peru/` y `reports/peru/`.
 
 ### 3.10 Patrones y anomalías
 
@@ -220,17 +215,14 @@ Modelo_sedimento/
 ├── config/
 │   ├── parametros.csv         # equivalencias de parámetros OEFA → nombre estándar
 │   ├── guias_calidad.csv      # ISQG/PEL (CCME + complemento NOAA)
-│   ├── run_config.json        # semillas, versiones, sha256 del CSV
-│   └── peru/                  # configuración y guías del alcance Perú
+│   └── run_config.json        # semillas, versiones, sha256 del CSV
 ├── data/
 │   ├── raw/                   # CSV original del OEFA (no se modifica)
 │   ├── interim/               # caché de la carga filtrada (Moquegua)
-│   ├── interim/peru/          # caché de la carga nacional
-│   ├── processed/             # dataset_ancho, dataset_riesgo, patrones, predicciones
-│   └── processed/peru/        # los mismos artefactos para el Perú completo
+│   └── processed/             # dataset_ancho, dataset_riesgo, patrones, predicciones
 ├── src/
-│   ├── config.py              # decisiones centrales, rutas y alcances
-│   ├── load.py                # carga + filtro departamental opcional
+│   ├── config.py              # decisiones centrales y rutas
+│   ├── load.py                # carga + filtro departamental de Moquegua
 │   ├── parametros.py          # homologación de nombres y unidades
 │   ├── clean.py               # reglas R1–R10 con bitácora
 │   ├── features.py            # cobertura, derivadas, matriz anti-fuga
@@ -245,16 +237,14 @@ Modelo_sedimento/
 │   └── utils.py               # logging, guardado, hashing
 ├── app/streamlit_app.py       # tablero (5 pantallas)
 ├── notebooks/                 # 01–05, narrativa exploratoria
-├── tests/                     # 42 pruebas: anti-fuga, índices, fondo INGEMMET, alcance, mapa y catastro
+├── tests/                     # 36 pruebas: anti-fuga, índices, fondo INGEMMET, filtro, mapa y catastro
 └── reports/
-    ├── figures/               # PNG del alcance Moquegua
-    ├── tables/                # CSV/JSON del alcance Moquegua
+    ├── figures/               # PNG del MVP
+    ├── tables/                # CSV/JSON del MVP
     ├── logs/                  # bitácoras de ejecución
-    ├── mapa_focos.html        # envoltorio con botón Moquegua / Perú
-    ├── mapa_focos_moquegua.html
+    ├── mapa_focos.html        # mapa interactivo de Moquegua
     ├── RESUMEN_MVP.md
-    ├── INFORME_PROYECTO.md|html
-    └── peru/                  # figuras, tablas, mapa e informe del Perú
+    └── INFORME_PROYECTO.md|html
 ```
 
 ---
@@ -270,24 +260,16 @@ pip install -r requirements.txt
 # 2. Pipeline completo de Moquegua (datos → EDA → patrones → modelos → SHAP → mapa)
 python run_pipeline.py
 
-# 3. Pipeline completo de todo el Perú (artefactos en subcarpetas peru/)
-python run_pipeline.py --alcance peru
-
-# 4. Solo la etapa de datos (rápido, sin modelos)
+# 3. Solo la etapa de datos (rápido, sin modelos)
 python run_pipeline.py --solo-datos
-python run_pipeline.py --alcance peru --solo-datos
 
-# 5. Regenerar solo los mapas desde artefactos existentes
+# 4. Regenerar solo el mapa desde artefactos existentes
 python run_pipeline.py --solo-mapa
-python run_pipeline.py --alcance peru --solo-mapa
 
-# 6. Informe nacional (Markdown + HTML autocontenido)
-python reports/build_informe_peru.py
-
-# 7. Tablero
+# 5. Tablero
 streamlit run app/streamlit_app.py
 
-# 8. Pruebas
+# 6. Pruebas
 python -m pytest -q
 ```
 
@@ -295,18 +277,15 @@ python -m pytest -q
 
 | Flag | Efecto |
 |---|---|
-| `--alcance {moquegua,peru}` | elige el alcance; por defecto `moquegua` |
 | `--sin-cache` | ignora la caché intermedia y relee el CSV crudo |
 | `--sin-tunear` | omite `RandomizedSearchCV` (más rápido) |
 | `--sin-patrones` | omite clustering y anomalías |
 | `--solo-datos` | se detiene antes del modelado |
-| `--solo-mapa` | regenera mapa individual y envoltorio desde artefactos |
-
-**Alcance Perú.** No aplica filtro departamental: conserva todas las muestras de la matriz `Sedimento`. Usa un fondo geoquímico nacional (P25 de todo el país), coordenadas por zona UTM (17S/18S/19S) y celdas de 5 × 5 km con la zona en el identificador. No sobrescribe artefactos de Moquegua. El fondo nacional también es provisional frente al requisito del plan.
+| `--solo-mapa` | regenera el mapa interactivo desde artefactos |
 
 **Ruta del CSV.** Por defecto `data/raw/Monitoreos_SEDIMENTO.csv`; se puede sobreescribir con la variable de entorno `OEFA_CSV`.
 
-**Capa de concesiones mineras.** El ZIP oficial `CMI_WGS84.zip` se ubica en `data/raw/` (o se indica con la variable `CMI_ZIP`). El pipeline lo procesa a `data/processed/catastro_minero.json` (Moquegua) y `data/processed/peru/catastro_minero.json` (Perú), que ya están versionados; si la capa procesada no existe, se reconstruye automáticamente al generar los mapas.
+**Capa de concesiones mineras.** El ZIP oficial `CMI_WGS84.zip` se ubica en `data/raw/` (o se indica con la variable `CMI_ZIP`). El pipeline lo procesa a `data/processed/catastro_minero.json` (Moquegua), que ya está versionado; si la capa procesada no existe, se reconstruye automáticamente al generar el mapa.
 
 **Nota para clones desde GitHub.** El CSV crudo (~98 MB) y los archivos intermedios **no se versionan** por tamaño (están en `.gitignore`). Descarga `Monitoreos_SEDIMENTO.csv` del portal de datos abiertos del OEFA y guárdalo en `data/raw/`. Sin ese archivo el pipeline se detiene en el paso 1. Los artefactos de `data/processed/`, `models/` y `reports/` sí se incluyen, de modo que el tablero funciona sin reentrenar.
 
@@ -386,14 +365,14 @@ El tablero es **de solo lectura**: consume los artefactos del pipeline. **Pendie
 ## 8. Pruebas y calidad
 
 ```bash
-python -m pytest -q     # 42 pruebas
+python -m pytest -q     # 36 pruebas
 ```
 
 - `tests/test_no_leakage.py` — los 8 metales del índice y sus derivadas nunca entran como features; `verificar_no_fuga` aborta; ninguna feature reproduce el PLI (|r| < 0.95).
 - `tests/test_indices.py` — PLI = media geométrica de CF, Igeo = log2(CF/1.5), RI ponderado por toxicidad, mínimo de 4 metales, cortes de nivel, coherencia PEL > ISQG en las guías.
 - `tests/test_geoquimica_ingemmet.py` — lectura de valores censurados (`<LD`, `N.R.`), normalización de la capa de sedimentos de quebrada, mediana regional, comparación por metal y escenario `INGEMMET_mediana` en la sensibilidad del PLI.
 - `tests/test_report.py` — zonas agregadas y ordenadas por severidad; `top=None` devuelve todas las celdas; ranking con `metal_dominante_normativo`; geometría de celdas UTM; capas del mapa; escenario y cambio de PLI por fondo INGEMMET en el mapa; unión de predicciones por `id_muestra`.
-- `tests/test_alcance.py` - coherencia del alcance Perú y sus configuraciones.
+- `tests/test_alcance.py` — filtro departamental de Moquegua sobre `TXUBIGEO`.
 - `tests/test_catastro.py` - lectura del catastro minero, capa procesada de Moquegua, colores por estado legal y popup de concesión en el mapa.
 
 **Pendiente para evaluación ISO/IEC 25010:** cobertura ≥ 70 % (`pytest-cov`), análisis estático, pruebas de integración y de los módulos de carga/limpieza/features/modelos/patrones/explicación, reglas de rango plausible y medición de tiempos de respuesta.
@@ -409,7 +388,7 @@ python -m pytest -q     # 42 pruebas
 - K-Means, GMM e Isolation Forest; tres algoritmos comparados en cada tarea supervisada.
 - Validación agrupada por punto, hold-out temporal, bootstrap y anti-fuga automatizado.
 - SHAP + permutación en la regresión del PLI.
-- Mapa interactivo con capa de concesiones mineras, escenario de cambio de PLI con fondo INGEMMET en Moquegua, tablero local, alcance Perú y 42 pruebas.
+- Mapa interactivo con capa de concesiones mineras, escenario de cambio de PLI con fondo INGEMMET, tablero local y 36 pruebas.
 - Fondo regional INGEMMET (541 sedimentos de quebrada de Moquegua) como escenario de sensibilidad documentado.
 - Predictores de priorización exclusivamente pre-laboratorio e historial por pliegue sin fuga.
 
@@ -429,7 +408,7 @@ python -m pytest -q     # 42 pruebas
 | Requisitos, arquitectura y diccionario de datos | Ausentes | Crear documentos en `docs/` con trazabilidad y atributos ISO/IEC 25010 |
 | Evaluación ISO/IEC 25010 | Sin métricas | Cobertura ≥ 70 %, análisis estático, pruebas de integración y medición de tiempos |
 | Visor desplegado | Solo local | Desplegar Streamlit/mapa y documentar URL e instrucciones |
-| Reproducibilidad en entorno limpio y otra región sin cambiar código | Parcial (`--alcance peru`) | Documentar corrida limpia y parametrizar alcance regional sin editar `config.py` |
+| Reproducibilidad en entorno limpio | Parcial | Documentar una corrida limpia y fijar el entorno |
 | Validez externa | Ausente | Contrastar focos con De los Santos Valladares et al. (2022), INDECI-COEN (2024) y Contraloría (2024) |
 | Tesis y artículo científico | Ausentes | Redactar manuscrito de tesis y artículo, y registrar envío |
 

@@ -1,9 +1,10 @@
 """
 Capa de concesiones mineras (catastro) para los mapas del proyecto.
 
-Lee directamente el ZIP oficial ``CMI_WGS84.zip`` (shapefiles por zona UTM
-17S/18S/19S), extrae los atributos mínimos para el popup y guarda una capa
-compacta en JSON con coordenadas geográficas (lat/lon) listas para Folium.
+Lee directamente el ZIP oficial ``CMI_WGS84.zip`` (shapefiles por zona UTM;
+se usa la zona 19S de Moquegua), extrae los atributos mínimos para el popup y
+guarda una capa compacta en JSON con coordenadas geográficas (lat/lon) listas
+para Folium.
 
 Columnas usadas del DBF:
     CONCESION   nombre de la concesión
@@ -41,12 +42,9 @@ COLORES_ESTADO = {
 SUSTANCIAS = {"M": "Metálica", "N": "No metálica"}
 
 
-def ruta_capa(alcance: str | None = None) -> Path:
-    """Devuelve la ruta del JSON procesado del catastro para un alcance."""
-    clave = (alcance or "moquegua").strip().lower()
-    if clave == "peru":
-        return cfg.ROOT / "data" / "processed" / "peru" / "catastro_minero.json"
-    return cfg.ROOT / "data" / "processed" / "catastro_minero.json"
+def ruta_capa() -> Path:
+    """Devuelve la ruta del JSON procesado del catastro de Moquegua."""
+    return cfg.DATA_PROCESSED / "catastro_minero.json"
 
 
 def categoria_estado(estado: str | None) -> str:
@@ -196,20 +194,18 @@ def _parsear_hectareas(valor) -> float | None:
         return None
 
 
-def construir_capa(alcance: str = "moquegua", ruta_zip: Path | None = None) -> dict:
+def construir_capa(ruta_zip: Path | None = None) -> dict:
     """
-    Construye la capa compacta del catastro para el alcance indicado.
+    Construye la capa compacta del catastro para Moquegua.
 
-    Moquegua usa solo la zona 19S y los polígonos cuyo campo ``DEPA`` menciona
-    MOQUEGUA (incluye concesiones que cruzan límites regionales). Perú usa las
-    zonas 17S, 18S y 19S completas.
+    Usa solo la zona 19S y los polígonos cuyo campo ``DEPA`` menciona
+    MOQUEGUA (incluye concesiones que cruzan límites regionales).
     """
-    clave = (alcance or "moquegua").strip().lower()
     ruta_zip = Path(ruta_zip) if ruta_zip is not None else cfg.CMI_ZIP
     if not ruta_zip.exists():
         raise FileNotFoundError(f"No existe el ZIP del catastro: {ruta_zip}")
 
-    zonas_objetivo = {19} if clave != "peru" else {17, 18, 19}
+    zonas_objetivo = {19}
     features: list[list] = []
     n_registros = 0
     n_omitidos = 0
@@ -227,7 +223,7 @@ def construir_capa(alcance: str = "moquegua", ruta_zip: Path | None = None) -> d
             f"EPSG:327{zona:02d}", "EPSG:4326", always_xy=True
         )
         for fila, anillos in zip(registros, geometrias):
-            if clave != "peru" and "MOQUEGUA" not in fila.get("DEPA", "").upper():
+            if "MOQUEGUA" not in fila.get("DEPA", "").upper():
                 continue
             n_registros += 1
             geom = _anillos_latlon(anillos, transformador)
@@ -247,10 +243,10 @@ def construir_capa(alcance: str = "moquegua", ruta_zip: Path | None = None) -> d
 
     meta = {
         "fuente": ruta_zip.name,
-        "alcance": clave,
+        "alcance": "moquegua",
         "zonas_utm": sorted(set(zonas_leidas)),
         "archivos": archivos,
-        "filtro": "DEPA contiene MOQUEGUA" if clave != "peru" else "Perú completo",
+        "filtro": "DEPA contiene MOQUEGUA",
         "n_registros": n_registros,
         "n_features": len(features),
         "n_omitidos": n_omitidos,
@@ -258,13 +254,13 @@ def construir_capa(alcance: str = "moquegua", ruta_zip: Path | None = None) -> d
         "colores_estado": COLORES_ESTADO,
         "crs_salida": "EPSG:4326",
     }
-    LOG.info("Catastro %s: %d polígonos (%d omitidos por geometría)",
-             clave, len(features), n_omitidos)
+    LOG.info("Catastro Moquegua: %d polígonos (%d omitidos por geometría)",
+             len(features), n_omitidos)
     return {"meta": meta, "features": features}
 
 
-def guardar_capa(capa: dict, alcance: str | None = None) -> Path:
-    ruta = ruta_capa(alcance if alcance is not None else capa.get("meta", {}).get("alcance"))
+def guardar_capa(capa: dict) -> Path:
+    ruta = ruta_capa()
     ruta.parent.mkdir(parents=True, exist_ok=True)
     with open(ruta, "w", encoding="utf-8") as fh:
         json.dump(capa, fh, ensure_ascii=False, separators=(",", ":"))
@@ -272,13 +268,13 @@ def guardar_capa(capa: dict, alcance: str | None = None) -> Path:
     return ruta
 
 
-def cargar_capa(alcance: str | None = None, forzar: bool = False) -> dict | None:
+def cargar_capa(forzar: bool = False) -> dict | None:
     """
-    Carga la capa procesada del alcance y, si no existe, la construye desde
-    ``data/raw/CMI_WGS84.zip``. Devuelve ``None`` si no hay fuente disponible.
+    Carga la capa procesada del catastro de Moquegua y, si no existe, la
+    construye desde ``data/raw/CMI_WGS84.zip``. Devuelve ``None`` si no hay
+    fuente disponible.
     """
-    clave = (alcance or "moquegua").strip().lower()
-    ruta = ruta_capa(clave)
+    ruta = ruta_capa()
     if ruta.exists() and not forzar:
         try:
             return json.loads(ruta.read_text(encoding="utf-8"))
@@ -288,8 +284,8 @@ def cargar_capa(alcance: str | None = None, forzar: bool = False) -> dict | None
         LOG.warning("No hay capa de catastro en %s ni ZIP en %s", ruta, cfg.CMI_ZIP)
         return None
     try:
-        capa = construir_capa(clave)
-        guardar_capa(capa, clave)
+        capa = construir_capa()
+        guardar_capa(capa)
         return capa
     except Exception as exc:
         LOG.warning("No se pudo construir la capa de catastro: %s", exc)

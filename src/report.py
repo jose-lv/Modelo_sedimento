@@ -105,8 +105,8 @@ def utm_a_latlon(este, norte, zona: int = 19):
 def _coords_latlon(d: pd.DataFrame) -> pd.DataFrame:
     """
     Convierte coordenadas UTM a lat/lon **por fila**, usando la zona de cada
-    muestra. En el Perú conviven las zonas 17S, 18S y 19S; usar una sola zona
-    modal desplazaría cientos de kilómetros los puntos de las otras zonas.
+    muestra (UTM 19S en Moquegua). Así una fila con una zona inesperada no
+    desplaza el resto de puntos del mapa.
     """
     d = d.copy()
     zonas = pd.to_numeric(d.get("TXZONA"), errors="coerce")
@@ -302,10 +302,10 @@ def _cargar_perfil_clusters() -> pd.DataFrame | None:
     return _leer_csv(cfg.TABLES / "perfil_clusters.csv")
 
 
-def cargar_capa_catastro(alcance: str | None = None) -> dict | None:
-    """Carga la capa de concesiones mineras del alcance (o ``None``)."""
+def cargar_capa_catastro() -> dict | None:
+    """Carga la capa de concesiones mineras de Moquegua (o ``None``)."""
     try:
-        return catastro.cargar_capa(alcance or cfg.ALCANCE)
+        return catastro.cargar_capa()
     except Exception as exc:  # no impedir que se genere el mapa de focos
         LOG.warning("No se pudo cargar la capa de concesiones mineras: %s", exc)
         return None
@@ -441,12 +441,12 @@ def _predicciones_mapa(predicciones=None) -> pd.DataFrame:
     return out
 
 
-def _partes_celda(codigo, zona: int | None = None) -> tuple[int, int, int] | None:
+def geometria_celda_5km(codigo, zona: int = 19):
     """
-    Devuelve ``(zona, este5, norte5)`` desde un código de celda.
+    Reconstruye el polígono de una celda ``GRID_5KM`` (p. ej. ``74_1633``).
 
-    Acepta el formato histórico ``74_1633`` (sin zona) y el formato
-    zoneado ``18_74_1633`` que usa el alcance Perú.
+    El código identifica la esquina suroeste en unidades de 5 km; se usan las
+    cuatro esquinas UTM y se reproyectan, no un rectángulo lat/lon.
     """
     if codigo is None:
         return None
@@ -456,41 +456,17 @@ def _partes_celda(codigo, zona: int | None = None) -> tuple[int, int, int] | Non
     except (TypeError, ValueError):
         pass
     texto = str(codigo).strip()
-    partes = texto.split("_")
+    if "_" not in texto:
+        return None
     try:
-        if len(partes) >= 3:
-            z = int(float(partes[0]))
-            e5 = int(float(partes[1]))
-            n5 = int(float(partes[2]))
-        elif len(partes) == 2:
-            z = int(zona) if zona is not None else 19
-            e5 = int(float(partes[0]))
-            n5 = int(float(partes[1]))
-        else:
-            return None
+        este5, norte5 = texto.split("_", 1)
+        e0 = int(float(este5)) * 5000
+        n0 = int(float(norte5)) * 5000
     except (TypeError, ValueError):
         return None
-    return z, e5, n5
-
-
-def geometria_celda_5km(codigo, zona: int | None = None):
-    """
-    Reconstruye el polígono de una celda ``GRID_5KM``.
-
-    El código identifica la esquina suroeste en unidades de 5 km; se usan las
-    cuatro esquinas UTM y se reproyectan, no un rectángulo lat/lon. Si el
-    código incluye la zona (``18_74_1633``), se usa esa zona; si no, se usa
-    ``zona`` (19 por defecto para compatibilidad con Moquegua).
-    """
-    partes = _partes_celda(codigo, zona)
-    if partes is None:
-        return None
-    z, e5, n5 = partes
-    e0 = e5 * 5000
-    n0 = n5 * 5000
     esquinas = [(e0, n0), (e0 + 5000, n0), (e0 + 5000, n0 + 5000), (e0, n0 + 5000)]
     lats, lons = utm_a_latlon(
-        [c[0] for c in esquinas], [c[1] for c in esquinas], zona=z
+        [c[0] for c in esquinas], [c[1] for c in esquinas], zona=zona
     )
     return [[float(la), float(lo)] for la, lo in zip(lats, lons)]
 
@@ -643,8 +619,6 @@ def _preparar_ingemmet_mapa(
 ) -> tuple[pd.DataFrame, pd.Series, pd.DataFrame | None]:
     """Calcula el PLI con el fondo regional INGEMMET para el mapa de Moquegua."""
     vacio = pd.Series(dtype=float)
-    if cfg.ALCANCE != "moquegua":
-        return d, vacio, None
     if not all(m in d.columns for m in cfg.METALES_INDICE):
         return d, vacio, None
     try:
@@ -652,7 +626,7 @@ def _preparar_ingemmet_mapa(
         if datos is None or datos.empty:
             return d, vacio, None
         fondo = indices.fondo_regional_ingemmet(
-            cfg.METALES_INDICE, percentil=50, alcance="moquegua", datos=datos
+            cfg.METALES_INDICE, percentil=50, datos=datos
         )
         if len(fondo) < 4:
             return d, vacio, None
@@ -672,12 +646,12 @@ def _preparar_ingemmet_mapa(
         return d, vacio, None
 
 
-def _capa_celdas(zonas: pd.DataFrame, nombre: str, zona: int | None = None):
+def _capa_celdas(zonas: pd.DataFrame, nombre: str):
     import folium
 
     fg = folium.FeatureGroup(name=nombre)
     for _, r in zonas.iterrows():
-        geom = geometria_celda_5km(r.get("GRID_5KM"), zona=zona)
+        geom = geometria_celda_5km(r.get("GRID_5KM"))
         if geom is None:
             continue
         nivel = str(r.get("nivel_riesgo", "Sin dato"))
@@ -798,9 +772,7 @@ def _envolver_leyenda(modo: str, contenido: str, visible: bool = False) -> str:
     )
 
 
-def _panel_controles(nombre_alcance: str = "Moquegua",
-                     volver_href: str | None = None,
-                     n_catastro: int = 0,
+def _panel_controles(n_catastro: int = 0,
                      fondo_ingemmet: pd.Series | None = None,
                      n_ingemmet: int = 0) -> str:
     def opcion(valor: str) -> str:
@@ -864,20 +836,12 @@ def _panel_controles(nombre_alcance: str = "Moquegua",
             "En «Color de los puntos» puedes ver el PLI con este fondo y su cambio."
             "</div></div>"
         )
-    enlace = ""
-    if volver_href:
-        enlace = (
-            "<a href='" + html.escape(volver_href) + "' "
-            "style='display:block;margin-bottom:7px;font-size:11px;color:#0b6e99;"
-            "text-decoration:none;'>← Cambiar alcance (Moquegua / Perú)</a>"
-        )
     return (
         "<div id='panel-mapa' style='position:fixed;top:10px;right:12px;z-index:9999;"
         "background:rgba(255,255,255,.97);padding:10px 12px;border:1px solid #bbb;"
         "border-radius:5px;font-size:12px;width:250px;box-shadow:0 1px 5px rgba(0,0,0,.25);'>"
-        + enlace
-        + "<div style='font-weight:700;font-size:13px;margin-bottom:6px;'>"
-        f"Focos críticos · {html.escape(nombre_alcance)}</div>"
+        "<div style='font-weight:700;font-size:13px;margin-bottom:6px;'>"
+        "Focos críticos · Moquegua</div>"
         "<label for='modo-color' style='display:block;font-weight:600;'>"
         "Color de los puntos</label>"
         "<select id='modo-color' style='width:100%;margin:2px 0 7px 0;padding:3px;'>"
@@ -1276,17 +1240,15 @@ def mapa_base(centro, zoom_start: int = 10):
 
 def mapa_folium(riesgo: pd.DataFrame, patrones: pd.DataFrame | None = None,
                 predicciones=None, ruta=None,
-                nombre_alcance: str | None = None,
-                volver_href: str | None = None,
                 catastro_datos: dict | bool | None = None) -> str | None:
     """
-    Mapa HTML interactivo de focos críticos.
+    Mapa HTML interactivo de focos críticos de Moquegua.
 
     Un único conjunto de marcadores se recolorea desde JavaScript según el modo
     elegido (riesgo observado, PLI, clusters, PLI/probabilidad/clase predichos).
-    Así el archivo no duplica siete veces los popups y sigue siendo ligero para
-    el Perú completo. Se añaden capas de celdas de 5 × 5 km, de anomalías y de
-    concesiones mineras (catastro) cuando la capa está disponible.
+    Así el archivo no duplica popups y sigue siendo ligero. Se añaden capas de
+    celdas de 5 × 5 km, de anomalías y de concesiones mineras (catastro) cuando
+    la capa está disponible.
     """
     import folium
 
@@ -1419,7 +1381,6 @@ def mapa_folium(riesgo: pd.DataFrame, patrones: pd.DataFrame | None = None,
     mapa.get_root().html.add_child(folium.Element(html_leyendas))
     mapa.get_root().html.add_child(
         folium.Element(_panel_controles(
-            nombre_alcance or cfg.ALCANCE_SPEC["nombre"], volver_href,
             n_catastro=n_catastro,
             fondo_ingemmet=fondo_ingemmet if tiene_ingemmet else None,
             n_ingemmet=n_ingemmet,
@@ -1433,119 +1394,11 @@ def mapa_folium(riesgo: pd.DataFrame, patrones: pd.DataFrame | None = None,
         ))
     )
 
-    if ruta is None:
-        if cfg.ALCANCE == "peru":
-            ruta = cfg.REPORTS / "mapa_focos.html"
-        else:
-            ruta = cfg.REPORTS / "mapa_focos_moquegua.html"
-    ruta = Path(ruta)
+    ruta = Path(ruta) if ruta else (cfg.REPORTS / "mapa_focos.html")
     ruta.parent.mkdir(parents=True, exist_ok=True)
     mapa.save(str(ruta))
     LOG.info("Mapa interactivo → %s (%.2f MB)", ruta, ruta.stat().st_size / 1024 / 1024)
     return str(ruta)
-
-
-def mapa_combinado(rutas: dict | None = None, salida=None) -> str:
-    """
-    Envoltorio HTML con un botón para alternar entre Moquegua y todo el Perú.
-
-    Cada alcance conserva su mapa individual (con todos sus controles) y este
-    archivo solo los muestra en un iframe. Se usan rutas relativas para que
-    funcione al abrir el archivo con ``file://``.
-    """
-    rutas = rutas or {
-        "moquegua": cfg.ROOT / "reports" / "mapa_focos_moquegua.html",
-        "peru": cfg.ROOT / "reports" / "peru" / "mapa_focos.html",
-    }
-    salida = Path(salida) if salida else (cfg.ROOT / "reports" / "mapa_focos.html")
-    salida.parent.mkdir(parents=True, exist_ok=True)
-    base = salida.parent
-
-    def relativa(ruta) -> str:
-        try:
-            return Path(ruta).resolve().relative_to(base.resolve()).as_posix()
-        except ValueError:
-            return Path(ruta).resolve().as_uri()
-
-    opciones = {
-        "moquegua": {
-            "titulo": "Moquegua",
-            "detalle": "MVP original · 394 muestras · 7 distritos",
-            "src": relativa(rutas.get("moquegua", "")),
-        },
-        "peru": {
-            "titulo": "Perú completo",
-            "detalle": "23 regiones · 6 385 muestras de sedimento",
-            "src": relativa(rutas.get("peru", "")),
-        },
-    }
-    datos_js = json.dumps(opciones, ensure_ascii=False)
-    html_doc = """<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Focos críticos de sedimentos · Moquegua y Perú</title>
-<style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
-  #barra {
-    height: 54px; display: flex; align-items: center; gap: 14px;
-    padding: 0 16px; background: #10202c; color: #e9f2f7;
-    box-shadow: 0 2px 8px rgba(0,0,0,.25); position: relative; z-index: 10;
-  }
-  #barra h1 { font-size: 15px; margin: 0 12px 0 0; font-weight: 700; white-space: nowrap; }
-  .boton {
-    border: 1px solid #4b6475; background: #1b3446; color: #e9f2f7;
-    padding: 7px 14px; border-radius: 5px; cursor: pointer; font-size: 13px;
-    display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15;
-  }
-  .boton small { color: #a9bcc9; font-size: 10.5px; }
-  .boton.activo { background: #0b6e99; border-color: #4fb3d9; }
-  .boton.activo small { color: #d7eef8; }
-  #abrir { margin-left: auto; color: #9ed7ef; font-size: 12px; text-decoration: none; }
-  #abrir:hover { text-decoration: underline; }
-  #marco { position: absolute; inset: 54px 0 0 0; width: 100%; height: calc(100% - 54px); border: 0; background: #f4f6f8; }
-  #aviso { position: absolute; inset: 54px 0 0 0; display: none; place-items: center; color: #5b6b7c; font-size: 15px; text-align: center; padding: 24px; }
-</style>
-</head>
-<body>
-<div id="barra">
-  <h1>Focos críticos de sedimentos</h1>
-  <button class="boton activo" data-alcance="moquegua">Moquegua <small>MVP original</small></button>
-  <button class="boton" data-alcance="peru">Perú completo <small>23 regiones</small></button>
-  <a id="abrir" href="#" target="_blank" rel="noopener">Abrir mapa en pestaña nueva ↗</a>
-</div>
-<iframe id="marco" title="Mapa de focos críticos"></iframe>
-<div id="aviso"></div>
-<script>
-var ALCANCES = __DATOS__;
-var marco = document.getElementById('marco');
-var aviso = document.getElementById('aviso');
-var abrir = document.getElementById('abrir');
-function mostrar(clave) {
-  var cfg = ALCANCES[clave];
-  if (!cfg) { return; }
-  document.querySelectorAll('.boton').forEach(function (b) {
-    b.classList.toggle('activo', b.dataset.alcance === clave);
-  });
-  abrir.href = cfg.src;
-  marco.style.display = 'block';
-  aviso.style.display = 'none';
-  marco.src = cfg.src;
-  document.title = 'Focos críticos · ' + cfg.titulo;
-}
-document.querySelectorAll('.boton').forEach(function (b) {
-  b.addEventListener('click', function () { mostrar(b.dataset.alcance); });
-});
-mostrar('moquegua');
-</script>
-</body>
-</html>
-""".replace("__DATOS__", datos_js)
-    salida.write_text(html_doc, encoding="utf-8")
-    LOG.info("Mapa combinado → %s", salida)
-    return str(salida)
 
 
 # --------------------------------------------------------------------------
@@ -1621,7 +1474,7 @@ def checklist(estado: dict) -> pd.DataFrame:
 def escribir_resumen(contexto: dict) -> str:
     r = contexto["resumen_eda"]
     modelos = contexto.get("modelos", {})
-    nombre = cfg.ALCANCE_SPEC["nombre"]
+    nombre = "Moquegua"
     lineas = [
         f"# Resumen del MVP – Plataforma de priorización de monitoreo de sedimentos en {nombre}",
         "",
@@ -1635,14 +1488,8 @@ def escribir_resumen(contexto: dict) -> str:
         f"- **Periodo**: {r['anio_min']}–{r['anio_max']}",
         f"- **Parámetros con cobertura ≥ {int(100*cfg.COBERTURA_MIN_MODELO)} %**: {r['n_parametros_modelo']}",
         f"- **Parámetros con cobertura ≥ {int(100*cfg.COBERTURA_MIN_ANALISIS)} %**: {r['n_parametros_analisis']}",
+        f"- **Distritos**: {', '.join(map(str, r['distritos']))}",
     ]
-    if cfg.ALCANCE == "peru":
-        lineas.append(
-            f"- **Regiones**: {r.get('n_departamentos', 's/d')} · "
-            f"**Distritos**: {r.get('n_distritos', 's/d')}"
-        )
-    else:
-        lineas.append(f"- **Distritos**: {', '.join(map(str, r['distritos']))}")
     lineas += [
         "",
         "## 2. Riesgo",
@@ -1709,11 +1556,6 @@ def escribir_resumen(contexto: dict) -> str:
         "## 7. Notas metodológicas",
         "",
         (
-            "- **Tamaño muestral**: el alcance Perú reúne todas las muestras de "
-            f"sedimento del OEFA ({r['n_muestras']} útiles, {r['n_parametros_analisis']} "
-            "parámetros con cobertura suficiente). Moquegua es un subconjunto de "
-            "este mismo universo y se reporta por separado."
-            if cfg.ALCANCE == "peru" else
             "- **Tamaño muestral**: el plan vigente y el dataset coinciden en "
             f"{r['n_muestras']} muestras de sedimento de Moquegua (193 puntos y 53 expedientes); "
             f"hay {r['n_parametros_analisis']} parámetros con cobertura ≥ 10 % y "
@@ -1728,15 +1570,6 @@ def escribir_resumen(contexto: dict) -> str:
         "- **Validación**: GroupKFold repetido (5 semillas) por punto normalizado, "
         "más hold-out temporal (entrena ≤2023, prueba 2024-2026) e IC bootstrap 95 %.",
         (
-            "- **Fondo geoquímico (provisional)**: P25 nacional (todas las muestras del Perú) "
-            "como escenario principal, con sensibilidad a P10/P25/P50 y a la "
-            "corteza de Turekian & Wedepohl. El fondo es distinto del usado en "
-            "Moquegua, por lo que los PLI de ambos alcances no deben compararse "
-            "valor a valor, sino por su distribución y su nivel normativo. "
-            "El escenario regional INGEMMET (GEOCATMIN, sedimentos de quebrada) "
-            "está calculado para Moquegua; el plan exige un fondo regional publicado "
-            "también para el alcance nacional."
-            if cfg.ALCANCE == "peru" else
             "- **Fondo geoquímico**: P25 local como escenario principal, con "
             "sensibilidad a P10/P25/P50, a la corteza de Turekian & Wedepohl y a la "
             "mediana regional de 541 sedimentos de quebrada del INGEMMET "

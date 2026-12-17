@@ -1,6 +1,6 @@
 {
   "fecha_ejecucion": "2026-12-10T08:20:42.142270",
-  "alcance": "moquegua",
+  "departamento": "MOQUEGUA",
   "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
   "plataforma": "Windows-10-10.0.19045-SP0",
   "pandas": "2.2.2",
@@ -36,7 +36,6 @@
     19
   ],
   "argumentos": {
-    "alcance": "moquegua",
     "sin_cache": false,
     "sin_tunear": true,
     "sin_patrones": false,

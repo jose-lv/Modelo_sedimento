@@ -154,7 +154,6 @@ def test_mapa_folium_muestra_escenario_ingemmet(tmp_path, monkeypatch):
         "LONGITUD": [-70.6, -70.5],
         **{metal: [valor * 0.5, valor * 0.5] for metal, valor in zip(metales, valores)},
     })
-    monkeypatch.setattr(report.cfg, "ALCANCE", "moquegua")
     monkeypatch.setattr(
         report.geoquimica_ingemmet, "cargar_fondo_moquegua", lambda *a, **k: regional
     )

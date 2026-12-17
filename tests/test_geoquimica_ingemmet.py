@@ -99,21 +99,15 @@ def _datos_regionales_sinteticos() -> pd.DataFrame:
 def test_fondo_regional_ingemmet_usa_mediana_y_filtra_cuenca():
     datos = _datos_regionales_sinteticos()
     fondo = indices.fondo_regional_ingemmet(
-        cfg.METALES_INDICE, percentil=50, alcance="moquegua", datos=datos
+        cfg.METALES_INDICE, percentil=50, datos=datos
     )
     assert fondo["Arsénico"] == pytest.approx(25.0)
     assert fondo["Zinc"] == pytest.approx(65.0)
 
     fondo_a = indices.fondo_regional_ingemmet(
-        ["Arsénico"], percentil=50, cuencas=["Cuenca A"], alcance="moquegua",
-        datos=datos,
+        ["Arsénico"], percentil=50, cuencas=["Cuenca A"], datos=datos,
     )
     assert fondo_a["Arsénico"] == pytest.approx(15.0)
-
-
-def test_fondo_regional_no_se_aplica_a_peru():
-    fondo = indices.fondo_regional_ingemmet(alcance="peru")
-    assert fondo.empty
 
 
 def test_tabla_fondo_geoquimico_compara_escenarios():
@@ -122,7 +116,7 @@ def test_tabla_fondo_geoquimico_compara_escenarios():
         m: [1.0, 2.0, 3.0, 4.0] for m in cfg.METALES_INDICE
     })
     tabla = indices.tabla_fondo_geoquimico(
-        ancho, alcance="moquegua", datos_regionales=datos
+        ancho, datos_regionales=datos
     )
     assert len(tabla) == len(cfg.METALES_INDICE)
     assert {"metal", "P25_local", "Corteza_mg_kg", "INGEMMET_mediana",
@@ -140,7 +134,7 @@ def test_sensibilidad_fondo_incluye_escenario_ingemmet():
         m: [10.0, 20.0, 30.0, 40.0] for m in cfg.METALES_INDICE
     })
     resumen = indices.sensibilidad_fondo(
-        ancho, alcance="moquegua", datos_regionales=datos
+        ancho, datos_regionales=datos
     )
     assert "INGEMMET_mediana" in set(resumen["escenario"])
     fila = resumen.set_index("escenario").loc["INGEMMET_mediana"]
@@ -154,6 +148,6 @@ def test_sensibilidad_fondo_omite_ingemmet_sin_datos(monkeypatch):
     ancho = pd.DataFrame({
         m: [10.0, 20.0, 30.0, 40.0] for m in cfg.METALES_INDICE
     })
-    resumen = indices.sensibilidad_fondo(ancho, alcance="moquegua")
+    resumen = indices.sensibilidad_fondo(ancho)
     assert "INGEMMET_mediana" not in set(resumen["escenario"])
     assert "P25" in set(resumen["escenario"])
